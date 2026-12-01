@@ -8,6 +8,8 @@
 					Angaben gemäß § 5 DDG und § 18 Abs. 1 MStV
 				</p>
 
+				<LegalProjectNotice />
+
 				<div class="legal-block">
 					<h2>Diensteanbieter</h2>
 					<p>
@@ -32,7 +34,9 @@
 	</div>
 </template>
 
-<script setup></script>
+<script setup>
+import LegalProjectNotice from '../components/LegalProjectNotice.vue'
+</script>
 
 <style scoped>
 .legal-panel {

@@ -9,6 +9,8 @@
 					der Nutzung von Grocy verarbeitet werden.
 				</p>
 
+				<LegalProjectNotice />
+
 				<div class="legal-block">
 					<h2>1. Verantwortlicher</h2>
 					<p>
@@ -239,7 +241,9 @@
 	</div>
 </template>
 
-<script setup></script>
+<script setup>
+import LegalProjectNotice from '../components/LegalProjectNotice.vue'
+</script>
 
 <style scoped>
 .legal-panel {
