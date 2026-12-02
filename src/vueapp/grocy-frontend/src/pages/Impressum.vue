@@ -52,7 +52,7 @@ import LegalProjectNotice from '../components/LegalProjectNotice.vue'
 
 .legal-block p {
 	margin: 0;
-	color: #475569;
+	color: #574e58;
 	line-height: 1.55;
 }
 

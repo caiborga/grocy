@@ -64,7 +64,7 @@ async function exportData() {
 		const url = URL.createObjectURL(blob);
 		const link = document.createElement("a");
 		link.href = url;
-		link.download = "grocy-export.json";
+		link.download = "NoteFairy-export.json";
 		link.click();
 		URL.revokeObjectURL(url);
 		ElMessage.success("Export heruntergeladen");

@@ -958,9 +958,9 @@ function formatExpires(expiresAtIso) {
     gap: 12px;
     width: 100%;
     padding: 12px 12px;
-    border: 1px solid rgba(15, 23, 42, 0.07);
+    border: 1px solid rgba(38, 33, 42, 0.07);
     border-radius: 1rem;
-    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    background: linear-gradient(180deg, #ffffff 0%, #faf7f8 100%);
     text-align: left;
     cursor: pointer;
     transition:
@@ -971,16 +971,16 @@ function formatExpires(expiresAtIso) {
 }
 
 .household-item:hover {
-    border-color: #bfdbfe;
-    background: linear-gradient(180deg, #f8fbff 0%, #eff6ff 100%);
-    box-shadow: 0 8px 18px rgba(37, 99, 235, 0.08);
+    border-color: #dac8d3;
+    background: linear-gradient(180deg, #fcfaf7 0%, #f4ebf0 100%);
+    box-shadow: 0 8px 18px rgba(112, 70, 96, 0.08);
     transform: translateY(-1px);
 }
 
 .household-item--active {
-    border-color: #93c5fd;
-    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-    box-shadow: 0 10px 22px rgba(37, 99, 235, 0.12);
+    border-color: #c3a9ba;
+    background: linear-gradient(135deg, #f4ebf0 0%, #e9dce4 100%);
+    box-shadow: 0 10px 22px rgba(112, 70, 96, 0.12);
 }
 
 .household-avatar {
@@ -989,20 +989,20 @@ function formatExpires(expiresAtIso) {
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    color: #2563eb;
+    color: #704660;
     background: linear-gradient(
         135deg,
-        rgba(37, 99, 235, 0.14),
-        rgba(147, 197, 253, 0.22)
+        rgba(112, 70, 96, 0.14),
+        rgba(195, 169, 186, 0.22)
     );
-    border: 1px solid rgba(37, 99, 235, 0.12);
+    border: 1px solid rgba(112, 70, 96, 0.12);
 }
 
 .household-item--active .household-avatar {
     color: #fff;
-    background: linear-gradient(135deg, #2563eb, #60a5fa);
+    background: linear-gradient(135deg, #704660, #a17a91);
     border-color: transparent;
-    box-shadow: 0 6px 14px rgba(37, 99, 235, 0.28);
+    box-shadow: 0 6px 14px rgba(112, 70, 96, 0.28);
 }
 
 .household-copy {
@@ -1021,21 +1021,21 @@ function formatExpires(expiresAtIso) {
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.3;
-    color: #0f172a;
+    color: #26212a;
 }
 
 .household-item--active .household-item-title {
-    color: #1d4ed8;
+    color: #583149;
 }
 
 .household-item-meta {
     font-size: 0.75rem;
     font-weight: 500;
-    color: #64748b;
+    color: #675e69;
 }
 
 .household-item--active .household-item-meta {
-    color: #3b82f6;
+    color: #895974;
 }
 
 .household-check {
@@ -1044,9 +1044,9 @@ function formatExpires(expiresAtIso) {
     width: 28px;
     height: 28px;
     border-radius: 9999px;
-    color: #1d4ed8;
+    color: #583149;
     background: rgba(255, 255, 255, 0.85);
-    border: 1px solid #bfdbfe;
+    border: 1px solid #dac8d3;
 }
 
 .household-tabs {
@@ -1055,13 +1055,13 @@ function formatExpires(expiresAtIso) {
 }
 
 .household-menu-item {
-    border: 1px solid rgba(15, 23, 42, 0.06);
-    background-color: #f8fafc;
+    border: 1px solid rgba(38, 33, 42, 0.06);
+    background-color: #faf7f8;
 }
 
 .household-menu-item:hover,
 .list-card:hover {
-    background-color: #eff6ff;
+    background-color: #f4ebf0;
 }
 
 .custom-tabs-label {
@@ -1073,11 +1073,11 @@ function formatExpires(expiresAtIso) {
 .list-card {
     cursor: pointer;
     border-radius: 1rem;
-    border-color: rgba(15, 23, 42, 0.06);
+    border-color: rgba(38, 33, 42, 0.06);
     transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .list-card:hover {
-    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.08);
+    box-shadow: 0 8px 20px rgba(112, 70, 96, 0.08);
 }
 </style>

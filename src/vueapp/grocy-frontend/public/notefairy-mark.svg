@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="plum-light" cx="52%" cy="47%" r="68%">
+      <stop stop-color="#68405c"/>
+      <stop offset="1" stop-color="#4c2b42"/>
+    </radialGradient>
+    <filter id="soft-glow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="1.6"/>
+    </filter>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#plum-light)"/>
+  <rect x="18.5" y="18.5" width="27" height="27" rx="1.5" fill="none" stroke="#dfb6d2" stroke-width="4" opacity=".29" filter="url(#soft-glow)"/>
+  <rect x="18.5" y="18.5" width="27" height="27" rx="1.5" fill="none" stroke="#e8cdda" stroke-width="1.7" opacity=".62"/>
+  <path d="M24.5 32L29.5 37L39.5 26.5" fill="none" stroke="#f5d399" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48 9.5V15.5M45 12.5H51" fill="none" stroke="#f5d399" stroke-width="1.35" stroke-linecap="round"/>
+  <circle cx="52" cy="19" r="1" fill="#e8cdda"/>
+</svg>

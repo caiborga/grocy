@@ -17,13 +17,13 @@
 }
 
 .legal-footer a {
-	color: #64748b;
+	color: #675e69;
 	text-decoration: none;
 }
 
 .legal-footer a:hover,
 .legal-footer a.router-link-active {
-	color: #1d4ed8;
+	color: #583149;
 	text-decoration: underline;
 }
 </style>

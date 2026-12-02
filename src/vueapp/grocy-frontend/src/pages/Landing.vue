@@ -2,8 +2,8 @@
 	<main class="landing">
 		<header class="topbar">
 			<div class="topbar-inner">
-				<a href="#top" class="brand-link" aria-label="Grocy">
-					<img class="topbar-logo" src="/grocy.png" alt="Grocy Logo" />
+				<a href="#top" class="brand-link" aria-label="NoteFairy">
+					<BrandMark class="topbar-logo" />
 				</a>
 
 				<nav class="topbar-nav">
@@ -22,34 +22,15 @@
 		</header>
 
 		<section id="top" class="hero">
-			<div class="hero-media" aria-hidden="true">
-				<div class="hero-gradient" />
-				<div class="hero-pattern" />
-				<div class="hero-orb hero-orb-a" />
-				<div class="hero-orb hero-orb-b" />
-				<img
-					v-if="comicAvailable"
-					:src="comicImage"
-					alt=""
-					class="hero-img"
-					@error="comicAvailable = false"
-				/>
-			</div>
-
 			<div class="hero-content">
-				<img
-					class="hero-brand-logo animate-in"
-					src="/grocy.png"
-					alt="Grocy"
-				/>
-				<h1 class="animate-in delay-1">
-					Schluss mit Zettelchaos beim Einkaufen.
+				<h1>
+					Gemeinsam einkaufen. Einfach organisiert.
 				</h1>
-				<p class="hero-text animate-in delay-2">
-					Gemeinsame Listen, klare Rollen und Rezepte — damit dein
-					Haushalt beim Einkauf den Überblick behält.
+				<p class="hero-text">
+					Teilt Einkaufslisten im Haushalt und übernehmt Zutaten aus euren
+					Rezepten direkt auf die Liste.
 				</p>
-				<div class="hero-actions animate-in delay-3">
+				<div class="hero-actions">
 					<router-link
 						v-if="registrationEnabled"
 						to="/register"
@@ -69,11 +50,22 @@
 					</button>
 				</div>
 			</div>
+			<figure class="hero-comic">
+				<img
+					:src="comicUrl"
+					:class="{ 'is-ready': comicReady }"
+					alt="Ein ratloser Einkäufer tauscht seine losen Zettel gegen die NoteFairy-Einkaufsliste und füllt entspannt seinen Wagen."
+					width="1440"
+					height="960"
+					fetchpriority="high"
+					decoding="async"
+					@load="revealComic"
+				/>
+			</figure>
 		</section>
 
 		<section ref="featuresSection" class="features">
 			<div class="section-heading">
-				<span class="section-tag">Features</span>
 				<h2>Alles für den Einkauf im Haushalt.</h2>
 				<p>
 					Listen teilen, Rollen vergeben, Rezepte in den Einkauf
@@ -102,7 +94,7 @@
 			<div class="cta-inner">
 				<h2>Bereit für einen aufgeräumten Einkauf?</h2>
 				<p>
-					Öffne Grocy, teile Listen mit deinem Haushalt und vergiss
+					Öffne NoteFairy, teile Listen mit deinem Haushalt und vergiss
 					das Zettelchaos.
 				</p>
 				<router-link
@@ -129,6 +121,8 @@
 </template>
 
 <script setup lang="ts">
+import BrandMark from "@/components/BrandMark.vue";
+import comicUrl from "@/assets/notefairy-comic.jpg";
 import {
 	List,
 	User,
@@ -148,10 +142,15 @@ onMounted(() => {
 	loadPublicConfig();
 });
 
-const comicImage = "/grocy-comic.png";
+const comicReady = ref(false);
+
+async function revealComic(event: Event) {
+	const image = event.currentTarget as HTMLImageElement;
+	await image.decode().catch(() => undefined);
+	comicReady.value = image.naturalWidth > 0;
+}
 
 const featuresSection = ref<HTMLElement | null>(null);
-const comicAvailable = ref(true);
 
 const scrollToFeatures = () => {
 	featuresSection.value?.scrollIntoView({
@@ -207,15 +206,15 @@ const features = [
 <style scoped>
 .landing {
 	min-height: 100vh;
-	color: #0f172a;
-	background: #f4f7fc;
+	color: #26212a;
+	background: #f7f3ef;
 }
 
 .topbar {
 	position: sticky;
 	top: 0;
 	z-index: 20;
-	border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+	border-bottom: 1px solid rgba(38, 33, 42, 0.06);
 	background: rgba(255, 255, 255, 0.86);
 	backdrop-filter: blur(12px);
 }
@@ -237,11 +236,7 @@ const features = [
 }
 
 .topbar-logo {
-	display: block;
-	height: 36px;
-	width: auto;
-	max-width: 150px;
-	object-fit: contain;
+	font-size: 1.25rem;
 }
 
 .topbar-nav {
@@ -251,128 +246,91 @@ const features = [
 }
 
 .topbar-link {
-	color: #475569;
+	color: #574e58;
 	font-weight: 600;
 	text-decoration: none;
 	transition: color 0.2s ease;
 }
 
 .topbar-link:hover {
-	color: #2563eb;
+	color: #704660;
 }
 
 .topbar-cta {
 	padding: 8px 14px;
-	border-radius: 9999px;
-	background: #2563eb;
+	border-radius: 0.625rem;
+	background: #704660;
 	color: #fff;
 	font-weight: 600;
 	text-decoration: none;
-	box-shadow: 0 8px 18px rgba(37, 99, 235, 0.22);
+	box-shadow: 0 8px 18px rgba(112, 70, 96, 0.22);
 	transition: background 0.2s ease, transform 0.2s ease;
 }
 
 .topbar-cta:hover {
-	background: #1d4ed8;
+	background: #583149;
 	transform: translateY(-1px);
 }
 
 .hero {
-	position: relative;
 	display: grid;
-	min-height: calc(100vh - 68px);
-	align-items: end;
-	overflow: hidden;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+	align-items: center;
+	gap: clamp(24px, 6vw, 88px);
+	width: min(1180px, calc(100% - 32px));
+	min-height: min(620px, calc(100svh - 68px));
+	margin: 0 auto;
+	padding: clamp(48px, 8vw, 112px) 0;
+	scroll-margin-top: 68px;
 }
 
-.hero-media {
-	position: absolute;
-	inset: 0;
+.topbar .brand-link {
+	position: relative;
+	isolation: isolate;
 }
 
-.hero-gradient {
+.topbar .brand-link::after {
+	--fairy-width: clamp(198px, 23vw, 288px);
 	position: absolute;
-	inset: 0;
-	background:
-		linear-gradient(
-			180deg,
-			rgba(15, 23, 42, 0.15) 0%,
-			rgba(15, 23, 42, 0.55) 55%,
-			rgba(15, 23, 42, 0.78) 100%
-		),
-		linear-gradient(135deg, #1d4ed8 0%, #3b82f6 45%, #93c5fd 100%);
-}
-
-.hero-pattern {
-	position: absolute;
-	inset: 0;
-	opacity: 0.18;
-	background-image: radial-gradient(
-		rgba(255, 255, 255, 0.45) 1px,
-		transparent 1px
-	);
-	background-size: 22px 22px;
-	animation: drift 28s linear infinite;
-}
-
-.hero-orb {
-	position: absolute;
-	border-radius: 9999px;
-	filter: blur(48px);
+	z-index: -1;
+	/* Anchor the wand tip at (92, 49) just below the logo. */
+	inset-inline-start: calc(32px - 0.5 * var(--fairy-width));
+	inset-block-start: calc(40px - 0.2663 * var(--fairy-width));
+	width: var(--fairy-width);
+	aspect-ratio: 184 / 124;
+	background: url("../assets/notefairy-landing-fairy.svg") center / contain no-repeat;
+	opacity: 0.32;
 	pointer-events: none;
+	content: "";
 }
 
-.hero-orb-a {
-	top: 10%;
-	left: 8%;
-	width: 18rem;
-	height: 18rem;
-	background: rgba(255, 255, 255, 0.22);
-	animation: float-a 9s ease-in-out infinite;
+.hero-comic {
+	margin: 0;
+	overflow: hidden;
+	aspect-ratio: 3 / 2;
+	border: 1px solid var(--g-border);
+	border-radius: 0.875rem;
+	background: var(--g-primary-soft);
+	box-shadow: 0 16px 40px rgb(38 33 42 / 12%);
 }
 
-.hero-orb-b {
-	right: 5%;
-	bottom: 20%;
-	width: 22rem;
-	height: 22rem;
-	background: rgba(147, 197, 253, 0.35);
-	animation: float-b 11s ease-in-out infinite;
-}
-
-.hero-img {
-	position: absolute;
-	inset: 0;
+.hero-comic img {
+	display: block;
 	width: 100%;
 	height: 100%;
-	object-fit: cover;
-	opacity: 0.35;
-	mix-blend-mode: luminosity;
+	object-fit: contain;
+	opacity: 0;
 }
 
-.hero-content {
-	position: relative;
-	z-index: 1;
-	width: min(720px, calc(100% - 32px));
-	margin: 0 auto 0 0;
-	padding: 72px 0 80px;
-	padding-left: max(16px, calc((100% - 1180px) / 2 + 16px));
-	color: #fff;
-}
-
-.hero-brand-logo {
-	display: block;
-	width: min(220px, 55vw);
-	height: auto;
-	margin: 0 0 18px;
-	filter: brightness(0) invert(1);
+.hero-comic img.is-ready {
+	opacity: 1;
 }
 
 .hero-content h1 {
 	margin: 0;
 	max-width: 16ch;
 	font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
-	font-size: clamp(1.7rem, 4vw, 2.75rem);
+	font-size: clamp(2.4rem, 5.2vw, 4.65rem);
 	font-weight: 700;
 	letter-spacing: -0.04em;
 	line-height: 1.2;
@@ -383,7 +341,7 @@ const features = [
 	margin: 18px 0 0;
 	font-size: 1.1rem;
 	line-height: 1.65;
-	color: rgba(255, 255, 255, 0.86);
+	color: var(--g-muted);
 }
 
 .hero-actions {
@@ -400,7 +358,7 @@ const features = [
 	justify-content: center;
 	min-width: 160px;
 	padding: 12px 20px;
-	border-radius: 9999px;
+	border-radius: 0.625rem;
 	font-weight: 700;
 	text-decoration: none;
 	border: none;
@@ -412,34 +370,34 @@ const features = [
 }
 
 .btn-primary {
-	background: #fff;
-	color: #1d4ed8;
-	box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+	background: var(--g-primary);
+	color: #fff;
 }
 
 .btn-primary:hover {
-	transform: translateY(-1px);
+	background: var(--g-primary-hover);
 }
 
-.btn-primary--light {
-	background: #fff;
-	color: #1d4ed8;
+.btn-primary--light,
+.btn-primary--light:hover {
+	background: var(--g-surface);
+	color: var(--g-primary-deep);
 }
 
 .btn-ghost {
-	background: rgba(255, 255, 255, 0.12);
-	color: #fff;
-	border: 1px solid rgba(255, 255, 255, 0.28);
-	backdrop-filter: blur(6px);
+	background: transparent;
+	color: var(--g-primary-deep);
+	border: 1px solid var(--g-border);
 }
 
 .btn-ghost:hover {
-	background: rgba(255, 255, 255, 0.2);
+	background: var(--g-primary-soft);
 }
 
 .features {
 	width: min(1180px, calc(100% - 32px));
 	margin: 0 auto;
+	scroll-margin-top: 68px;
 	padding: 72px 0 40px;
 }
 
@@ -447,17 +405,6 @@ const features = [
 	max-width: 640px;
 	margin: 0 auto 36px;
 	text-align: center;
-}
-
-.section-tag {
-	display: inline-flex;
-	padding: 6px 12px;
-	border-radius: 9999px;
-	border: 1px solid rgba(37, 99, 235, 0.18);
-	background: #eff6ff;
-	color: #1d4ed8;
-	font-size: 0.8rem;
-	font-weight: 700;
 }
 
 .section-heading h2,
@@ -473,7 +420,7 @@ const features = [
 .section-heading p,
 .cta p {
 	margin: 14px auto 0;
-	color: #64748b;
+	color: #675e69;
 	font-size: 1.05rem;
 	line-height: 1.65;
 }
@@ -487,9 +434,9 @@ const features = [
 .feature-item {
 	padding: 22px 20px;
 	border-radius: 1.35rem;
-	border: 1px solid rgba(15, 23, 42, 0.06);
+	border: 1px solid rgba(38, 33, 42, 0.06);
 	background: rgba(255, 255, 255, 0.8);
-	box-shadow: 0 8px 24px rgba(37, 99, 235, 0.05);
+	box-shadow: 0 8px 24px rgba(112, 70, 96, 0.05);
 	transition:
 		transform 0.2s ease,
 		box-shadow 0.2s ease;
@@ -497,7 +444,7 @@ const features = [
 
 .feature-item:hover {
 	transform: translateY(-2px);
-	box-shadow: 0 14px 32px rgba(37, 99, 235, 0.1);
+	box-shadow: 0 14px 32px rgba(112, 70, 96, 0.1);
 }
 
 .feature-icon {
@@ -507,13 +454,13 @@ const features = [
 	height: 48px;
 	margin-bottom: 16px;
 	border-radius: 14px;
-	color: #2563eb;
+	color: #704660;
 	background: linear-gradient(
 		135deg,
-		rgba(37, 99, 235, 0.14),
-		rgba(147, 197, 253, 0.18)
+		rgba(112, 70, 96, 0.14),
+		rgba(195, 169, 186, 0.18)
 	);
-	border: 1px solid rgba(37, 99, 235, 0.1);
+	border: 1px solid rgba(112, 70, 96, 0.1);
 }
 
 .feature-item h3 {
@@ -525,7 +472,7 @@ const features = [
 
 .feature-item p {
 	margin: 8px 0 0;
-	color: #64748b;
+	color: #675e69;
 	line-height: 1.55;
 	font-size: 0.95rem;
 }
@@ -540,8 +487,8 @@ const features = [
 	border-radius: 2rem;
 	text-align: center;
 	color: #fff;
-	background: linear-gradient(135deg, #1d4ed8, #60a5fa);
-	box-shadow: 0 22px 55px rgba(37, 99, 235, 0.22);
+	background: var(--g-primary-deep);
+	box-shadow: 0 22px 55px rgba(112, 70, 96, 0.22);
 }
 
 .cta p {
@@ -553,71 +500,21 @@ const features = [
 	margin-top: 26px;
 }
 
-.animate-in {
-	opacity: 0;
-	transform: translateY(14px);
-	animation: rise 0.7s ease forwards;
-}
-
-.delay-1 {
-	animation-delay: 0.1s;
-}
-
-.delay-2 {
-	animation-delay: 0.2s;
-}
-
-.delay-3 {
-	animation-delay: 0.32s;
-}
-
-@keyframes rise {
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
-}
-
-@keyframes float-a {
-	0%,
-	100% {
-		transform: translateY(0);
-	}
-	50% {
-		transform: translateY(20px);
-	}
-}
-
-@keyframes float-b {
-	0%,
-	100% {
-		transform: translateY(0);
-	}
-	50% {
-		transform: translateY(-18px);
-	}
-}
-
-@keyframes drift {
-	from {
-		transform: translateY(0);
-	}
-	to {
-		transform: translateY(22px);
-	}
-}
-
 @media (max-width: 1100px) {
 	.feature-grid {
 		grid-template-columns: repeat(2, 1fr);
 	}
 }
 
-@media (max-width: 640px) {
-	.hero-content {
-		padding: 56px 16px 64px;
+@media (max-width: 760px) {
+	.hero {
+		grid-template-columns: 1fr;
+		min-height: 0;
+		padding-top: 58px;
 	}
+}
 
+@media (max-width: 640px) {
 	.feature-grid {
 		grid-template-columns: 1fr;
 	}

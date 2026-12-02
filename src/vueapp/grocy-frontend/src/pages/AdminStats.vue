@@ -78,18 +78,18 @@ onMounted(async () => {
 .stats-grid div {
 	padding: 14px;
 	border-radius: 1rem;
-	background: #f8fafc;
+	background: #faf7f8;
 }
 
 dt {
 	font-size: 0.75rem;
-	color: #64748b;
+	color: #675e69;
 }
 
 dd {
 	margin: 6px 0 0;
 	font-size: 1.4rem;
 	font-weight: 700;
-	color: #0f172a;
+	color: #26212a;
 }
 </style>

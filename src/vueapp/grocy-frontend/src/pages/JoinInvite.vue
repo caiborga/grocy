@@ -82,7 +82,7 @@
 								</div>
 							</div>
 
-							<div class="rounded-xl bg-slate-50 p-3">
+							<div class="rounded-xl bg-bg p-3">
 								<div class="text-xs font-medium text-muted">
 									Gültig bis
 								</div>
@@ -119,7 +119,7 @@
 				</div>
 			</div>
 
-			<p class="text-xs text-slate-400">
+			<p class="text-xs text-muted">
 				Tipp: Wenn die Einladung abgelaufen ist, bitte den Admin um
 				einen neuen Link.
 			</p>

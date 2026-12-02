@@ -6,18 +6,24 @@ export default {
 	],
 	theme: {
 		extend: {
+			ringColor: ({ theme }) => ({
+				DEFAULT: theme("colors.primary.DEFAULT")
+			}),
+			borderColor: {
+				DEFAULT: "#e6dee3"
+			},
 			colors: {
-				ink: "#0f172a",
-				muted: "#64748b",
+				ink: "#26212a",
+				muted: "#675e69",
 				surface: "#ffffff",
-				bg: "#f4f7fc",
+				bg: "#f7f3ef",
 				primary: {
-					DEFAULT: "#2563eb",
-					hover: "#1d4ed8",
-					soft: "#eff6ff",
-					deep: "#1e40af"
+					DEFAULT: "#704660",
+					hover: "#583149",
+					soft: "#f4ebf0",
+					deep: "#4c2b42"
 				},
-				border: "rgba(15, 23, 42, 0.08)",
+				border: "rgba(38, 33, 42, 0.08)",
 				danger: "#dc2626",
 				success: "#059669"
 			},
@@ -26,9 +32,9 @@ export default {
 				sans: ["Figtree", "ui-sans-serif", "system-ui", "sans-serif"]
 			},
 			boxShadow: {
-				panel: "0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(37, 99, 235, 0.06)",
-				nav: "0 10px 30px rgba(15, 23, 42, 0.1)",
-				lift: "0 16px 40px rgba(37, 99, 235, 0.14)"
+				panel: "0 1px 2px rgba(38, 33, 42, 0.04), 0 8px 24px rgba(112, 70, 96, 0.06)",
+				nav: "0 10px 30px rgba(38, 33, 42, 0.1)",
+				lift: "0 16px 40px rgba(112, 70, 96, 0.14)"
 			},
 			borderRadius: {
 				panel: "1.25rem"

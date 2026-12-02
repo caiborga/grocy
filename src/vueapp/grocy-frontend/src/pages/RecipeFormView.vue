@@ -379,7 +379,7 @@ onMounted(loadRecipe);
 					<div
 						v-for="(ingredient, index) in form.ingredients"
 						:key="index"
-						class="grid gap-2 rounded-xl border border-border bg-slate-50 p-3 sm:grid-cols-[minmax(0,1fr)_110px_130px_auto]"
+						class="grid gap-2 rounded-xl border border-border bg-bg p-3 sm:grid-cols-[minmax(0,1fr)_110px_130px_auto]"
 					>
 						<el-input
 							v-model="ingredient.name"
@@ -438,7 +438,7 @@ onMounted(loadRecipe);
 					<div
 						v-for="(step, index) in form.steps"
 						:key="index"
-						class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 rounded-xl border border-border bg-slate-50 p-3"
+						class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 rounded-xl border border-border bg-bg p-3"
 					>
 						<div
 							class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary-deep"

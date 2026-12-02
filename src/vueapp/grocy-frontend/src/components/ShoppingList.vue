@@ -34,7 +34,7 @@
 								</defs>
 							</svg>
 						</div>
-						<h2 class="text-2xl font-bold tracking-tight">grocy</h2>
+						<h2 class="text-2xl font-bold tracking-tight">NoteFairy</h2>
 					</div>
 				</header>
 

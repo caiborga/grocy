@@ -152,8 +152,8 @@ onBeforeUnmount(() => {
     height: 44px;
     border-radius: 50%;
     border: 0;
-    background: #e2e8f0;
-    color: #475569;
+    background: #e6dee3;
+    color: #574e58;
     font-size: 0.8rem;
     font-weight: 700;
     cursor: pointer;
@@ -162,16 +162,16 @@ onBeforeUnmount(() => {
     margin-left: -12px;
 }
 .presence-chip:nth-child(even) {
-    background: #dbeafe;
+    background: #e9dce4;
 }
 .presence-chip:hover,
 .presence-chip:focus-visible,
 .presence-chip[aria-expanded="true"] {
     z-index: 1;
-    background: #dbeafe;
+    background: #e9dce4;
 }
 .presence-chip:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid #704660;
     outline-offset: 2px;
 }
 .presence-dot {
@@ -191,13 +191,13 @@ onBeforeUnmount(() => {
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: #e2e8f0;
+    background: #e6dee3;
 }
 .presence-spinner {
     width: 20px;
     height: 20px;
-    border: 2px solid #dbeafe;
-    border-top-color: #2563eb;
+    border: 2px solid #e9dce4;
+    border-top-color: #704660;
     border-radius: 50%;
     animation: presence-spin 0.8s linear infinite;
 }

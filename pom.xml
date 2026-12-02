@@ -10,9 +10,9 @@
         <relativePath /> <!-- lookup parent from repository -->
     </parent>
     <groupId>de.skit</groupId>
-    <artifactId>grocy</artifactId>
+    <artifactId>notefairy</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>Grocy</name>
+    <name>NoteFairy</name>
     <description>Demo project for Spring Boot</description>
     <url />
     <licenses>

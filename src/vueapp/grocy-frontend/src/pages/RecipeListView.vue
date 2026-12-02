@@ -282,6 +282,7 @@ onMounted(loadRecipes);
 						<div
 							v-else-if="!loading && filteredRecipes.length === 0"
 							class="g-empty"
+							:class="{ 'g-empty--fairy': recipes.length === 0 && !search.trim() }"
 						>
 							<div class="g-empty-title">Keine Rezepte</div>
 							<div class="g-empty-text">
@@ -469,7 +470,7 @@ onMounted(loadRecipes);
 								<li
 									v-for="(step, index) in selectedSteps"
 									:key="step.id ?? step.sortIndex"
-									class="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-xl border border-border bg-slate-50 p-3"
+									class="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-xl border border-border bg-bg p-3"
 								>
 									<span
 										class="flex h-7 w-7 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary-deep"
@@ -562,9 +563,9 @@ onMounted(loadRecipes);
 	align-items: flex-start;
 	gap: 2px;
 	padding: 12px 14px;
-	border: 1px solid rgba(15, 23, 42, 0.06);
+	border: 1px solid rgba(38, 33, 42, 0.06);
 	border-radius: 0.9rem;
-	background: #f8fafc;
+	background: #faf7f8;
 	text-align: left;
 	cursor: pointer;
 	transition:
@@ -573,27 +574,27 @@ onMounted(loadRecipes);
 }
 
 .recipe-item:hover {
-	background: #eff6ff;
-	border-color: #bfdbfe;
+	background: #f4ebf0;
+	border-color: #dac8d3;
 }
 
 .recipe-item--active {
-	background: rgba(219, 234, 254, 0.8);
-	border-color: #93c5fd;
+	background: rgba(233, 220, 228, 0.8);
+	border-color: #c3a9ba;
 }
 
 .recipe-item-title {
 	font-weight: 600;
-	color: #0f172a;
+	color: #26212a;
 }
 
 .recipe-item--active .recipe-item-title {
-	color: #1d4ed8;
+	color: #583149;
 }
 
 .recipe-item-meta {
 	font-size: 0.75rem;
-	color: #64748b;
+	color: #675e69;
 }
 
 .cta-bar {
@@ -604,8 +605,8 @@ onMounted(loadRecipes);
 	gap: 16px;
 	padding: 16px 18px;
 	border-radius: 1rem;
-	border: 1px solid #bfdbfe;
-	background: linear-gradient(135deg, #eff6ff, #dbeafe);
+	border: 1px solid #dac8d3;
+	background: linear-gradient(135deg, #f4ebf0, #e9dce4);
 }
 
 .cta-title {
@@ -613,18 +614,18 @@ onMounted(loadRecipes);
 	font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
 	font-size: 1.05rem;
 	font-weight: 700;
-	color: #1e3a8a;
+	color: #43273a;
 }
 
 .cta-sub {
 	margin: 4px 0 0;
 	font-size: 0.85rem;
-	color: #1d4ed8;
+	color: #583149;
 }
 
 .cta-button {
 	min-width: 200px;
-	box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+	box-shadow: 0 8px 20px rgba(112, 70, 96, 0.25);
 }
 
 .segmented {
@@ -633,7 +634,7 @@ onMounted(loadRecipes);
 	gap: 4px;
 	padding: 4px;
 	border-radius: 9999px;
-	background: #f1f5f9;
+	background: #f1ebef;
 }
 
 .segment {
@@ -643,14 +644,14 @@ onMounted(loadRecipes);
 	background: transparent;
 	font-size: 0.875rem;
 	font-weight: 600;
-	color: #64748b;
+	color: #675e69;
 	cursor: pointer;
 }
 
 .segment--active {
 	background: #fff;
-	color: #1d4ed8;
-	box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+	color: #583149;
+	box-shadow: 0 1px 3px rgba(38, 33, 42, 0.08);
 }
 
 .ingredient-list {
@@ -665,7 +666,7 @@ onMounted(loadRecipes);
 	gap: 12px;
 	align-items: baseline;
 	padding: 12px 0;
-	border-bottom: 1px solid #f1f5f9;
+	border-bottom: 1px solid #f1ebef;
 }
 
 .ingredient-row:last-child {
@@ -673,7 +674,7 @@ onMounted(loadRecipes);
 }
 
 .ingredient-name {
-	color: #0f172a;
+	color: #26212a;
 	font-weight: 500;
 }
 
@@ -681,7 +682,7 @@ onMounted(loadRecipes);
 	font-size: 0.9rem;
 	font-variant-numeric: tabular-nums;
 	font-weight: 600;
-	color: #475569;
+	color: #574e58;
 	white-space: nowrap;
 }
 </style>

@@ -1,7 +1,7 @@
 <template>
 	<AuthLayout
 		title="Einloggen"
-		subtitle="Willkommen zurück bei Grocy!"
+		subtitle="Willkommen zurück bei NoteFairy!"
 	>
 		<el-form
 			ref="formRef"

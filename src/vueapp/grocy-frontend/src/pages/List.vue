@@ -52,7 +52,7 @@
 								:class="
 									list.isDefault
 										? 'text-amber-500'
-										: 'text-slate-400'
+										: 'text-muted'
 								"
 							>
 								<StarFilled v-if="list.isDefault" />
@@ -77,10 +77,13 @@
 					</div>
 
 					<div
-						class="h-2 w-full overflow-hidden rounded-full bg-slate-100"
+						class="list-progress h-2 w-full overflow-hidden rounded-full"
+						role="progressbar"
+						aria-label="Erledigte Artikel"
+						:aria-valuenow="progressPercent"
 					>
 						<div
-							class="h-2 rounded-full bg-primary transition-all duration-300"
+							class="list-progress-fill h-2 rounded-full transition-[width] duration-300"
 							:style="{ width: progressPercent + '%' }"
 						/>
 					</div>
@@ -95,7 +98,7 @@
 							</div>
 						</div>
 
-						<div class="rounded-xl bg-slate-50 px-3 py-3">
+						<div class="rounded-xl bg-bg px-3 py-3">
 							<div class="text-xs font-medium text-muted">
 								Erledigt
 							</div>
@@ -104,6 +107,7 @@
 							</div>
 						</div>
 					</div>
+
 				</div>
 			</header>
 
@@ -203,7 +207,11 @@
 					</button>
 				</div>
 
-				<div v-if="items.length === 0" class="g-empty">
+				<div
+					v-if="items.length === 0"
+					class="g-empty"
+					:class="{ 'g-empty--fairy': list && !pageLoading && selectedFilter === 'all' && list.stats.total === 0 }"
+				>
 					<div class="g-empty-title">
 						{{
 							selectedFilter === "all"
@@ -276,7 +284,7 @@
 							</div>
 						</div>
 
-						<ul class="divide-y divide-slate-100">
+						<ul class="divide-y divide-border">
 							<li
 								v-for="item in openItems"
 								:key="item.id"
@@ -393,7 +401,7 @@
 
 						<ul
 							v-if="showDone"
-							class="divide-y divide-slate-100 opacity-80"
+							class="divide-y divide-border opacity-80"
 						>
 							<li
 								v-for="item in doneItems"
@@ -423,7 +431,7 @@
 										>
 											<el-icon
 												:size="14"
-												class="shrink-0 text-blue-400"
+												class="shrink-0 text-primary"
 											>
 												<InfoFilled />
 											</el-icon>
@@ -581,9 +589,18 @@
 			</div>
 		</div>
 	</div>
+
 </template>
 
 <style scoped>
+.list-progress {
+	background-color: var(--g-primary-soft);
+}
+
+.list-progress-fill {
+	background-color: var(--g-primary);
+}
+
 .details-enter-active,
 .details-leave-active {
 	transition: all 0.2s ease;
@@ -598,11 +615,11 @@
 .filter-chip {
 	padding: 6px 12px;
 	border-radius: 9999px;
-	border: 1px solid rgba(15, 23, 42, 0.08);
-	background: #f8fafc;
+	border: 1px solid rgba(38, 33, 42, 0.08);
+	background: #faf7f8;
 	font-size: 0.8rem;
 	font-weight: 600;
-	color: #64748b;
+	color: #675e69;
 	cursor: pointer;
 	transition:
 		background 0.15s ease,
@@ -611,14 +628,14 @@
 }
 
 .filter-chip:hover {
-	border-color: #bfdbfe;
-	color: #1d4ed8;
+	border-color: #dac8d3;
+	color: #583149;
 }
 
 .filter-chip--active {
-	background: #eff6ff;
-	border-color: #93c5fd;
-	color: #1d4ed8;
+	background: #f4ebf0;
+	border-color: #c3a9ba;
+	color: #583149;
 }
 </style>
 

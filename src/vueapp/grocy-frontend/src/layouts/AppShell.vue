@@ -3,12 +3,8 @@
 		<header v-if="showNav" class="app-topbar">
 			<div class="app-topbar-inner">
 				<div class="topbar-left">
-					<RouterLink to="/lists" class="brand-link" aria-label="Grocy">
-						<img
-							class="brand-logo"
-							src="/grocy.png"
-							alt="Grocy"
-						/>
+					<RouterLink to="/lists" class="brand-link" aria-label="NoteFairy">
+						<BrandMark class="brand-logo" />
 					</RouterLink>
 
 					<div class="context-rail" aria-hidden="true" />
@@ -237,6 +233,7 @@
 </template>
 
 <script setup>
+import BrandMark from "@/components/BrandMark.vue";
 import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
@@ -464,10 +461,10 @@ async function logout() {
 </script>
 
 <style scoped>
-.activity-day { margin: 16px 10px 6px; font-size: .8rem; font-weight: 600; color: #64748b; }
-.activity-item-btn--unread { background: #eff6ff; }
-.activity-new { color: #2563eb; }
-.activity-more { display: block; margin: 16px auto; padding: 10px 16px; border: 0; border-radius: .75rem; background: #f1f5f9; color: #1d4ed8; cursor: pointer; }
+.activity-day { margin: 16px 10px 6px; font-size: .8rem; font-weight: 600; color: #675e69; }
+.activity-item-btn--unread { background: #f4ebf0; }
+.activity-new { color: #704660; }
+.activity-more { display: block; margin: 16px auto; padding: 10px 16px; border: 0; border-radius: .75rem; background: #f1ebef; color: #583149; cursor: pointer; }
 .activity-more:disabled { opacity: .6; cursor: wait; }
 .app-shell {
 	min-height: 100vh;
@@ -477,22 +474,22 @@ async function logout() {
 	background:
 		radial-gradient(
 			ellipse 70% 45% at 0% -5%,
-			rgba(37, 99, 235, 0.09),
+			rgba(112, 70, 96, 0.09),
 			transparent 55%
 		),
 		radial-gradient(
 			ellipse 50% 35% at 100% 0%,
-			rgba(96, 165, 250, 0.1),
+			rgba(161, 122, 145, 0.1),
 			transparent 50%
 		),
-		#f4f7fc;
+		#f7f3ef;
 }
 
 .app-topbar {
 	position: sticky;
 	top: 0;
 	z-index: 40;
-	border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+	border-bottom: 1px solid rgba(38, 33, 42, 0.06);
 	background: rgba(255, 255, 255, 0.82);
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
@@ -523,11 +520,7 @@ async function logout() {
 }
 
 .brand-logo {
-	display: block;
-	height: 30px;
-	width: auto;
-	max-width: 132px;
-	object-fit: contain;
+	font-size: 1.25rem;
 }
 
 .context-rail {
@@ -538,7 +531,7 @@ async function logout() {
 	background: linear-gradient(
 		to bottom,
 		transparent,
-		rgba(15, 23, 42, 0.12),
+		rgba(38, 33, 42, 0.12),
 		transparent
 	);
 }
@@ -564,7 +557,7 @@ async function logout() {
 	font-weight: 600;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	color: #94a3b8;
+	color: #827783;
 	line-height: 1;
 }
 
@@ -588,23 +581,23 @@ async function logout() {
 }
 
 .role-tag--editor {
-	background: #eff6ff;
-	color: #1d4ed8;
+	background: #f4ebf0;
+	color: #583149;
 }
 
 .role-tag--viewer {
-	background: #f1f5f9;
-	color: #475569;
+	background: #f1ebef;
+	color: #574e58;
 }
 
 .role-tag--action {
-	background: #eff6ff;
-	color: #1d4ed8;
+	background: #f4ebf0;
+	color: #583149;
 	text-decoration: none;
 }
 
 .role-tag--action:hover {
-	background: #dbeafe;
+	background: #e9dce4;
 }
 
 .household-name {
@@ -617,20 +610,20 @@ async function logout() {
 	font-weight: 700;
 	letter-spacing: -0.025em;
 	line-height: 1.2;
-	color: #0f172a;
+	color: #26212a;
 	text-decoration: none;
 	transition: color 0.15s ease;
 }
 
 .household-name:hover {
-	color: #1d4ed8;
+	color: #583149;
 }
 
 .user-block {
 	display: none;
 	max-width: 140px;
 	padding-right: 4px;
-	border-right: 1px solid rgba(15, 23, 42, 0.08);
+	border-right: 1px solid rgba(38, 33, 42, 0.08);
 }
 
 .user-name {
@@ -641,12 +634,12 @@ async function logout() {
 	padding-right: 10px;
 	font-size: 0.8rem;
 	font-weight: 500;
-	color: #64748b;
+	color: #675e69;
 	text-decoration: none;
 }
 
 .user-name:hover {
-	color: #1d4ed8;
+	color: #583149;
 }
 
 .desktop-nav {
@@ -661,7 +654,7 @@ async function logout() {
 	gap: 4px;
 	padding: 4px;
 	border-radius: 9999px;
-	background: #f1f5f9;
+	background: #f1ebef;
 }
 
 .nav-pill {
@@ -669,7 +662,7 @@ async function logout() {
 	border-radius: 9999px;
 	font-size: 0.875rem;
 	font-weight: 600;
-	color: #64748b;
+	color: #675e69;
 	text-decoration: none;
 	transition:
 		background 0.15s ease,
@@ -678,13 +671,13 @@ async function logout() {
 }
 
 .nav-pill:hover {
-	color: #0f172a;
+	color: #26212a;
 }
 
 .nav-pill--active {
 	background: #fff;
-	color: #1d4ed8;
-	box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+	color: #583149;
+	box-shadow: 0 1px 3px rgba(38, 33, 42, 0.08);
 }
 
 .activity-btn {
@@ -696,8 +689,8 @@ async function logout() {
 	height: 38px;
 	border: none;
 	border-radius: 0.75rem;
-	background: #f1f5f9;
-	color: #475569;
+	background: #f1ebef;
+	color: #574e58;
 	cursor: pointer;
 	transition:
 		background 0.15s ease,
@@ -705,8 +698,8 @@ async function logout() {
 }
 
 .activity-btn:hover {
-	background: #e2e8f0;
-	color: #0f172a;
+	background: #e6dee3;
+	color: #26212a;
 }
 
 .activity-btn--mobile-top {
@@ -731,7 +724,7 @@ async function logout() {
 	background: transparent;
 	font-size: 0.875rem;
 	font-weight: 600;
-	color: #64748b;
+	color: #675e69;
 	cursor: pointer;
 	transition:
 		background 0.15s ease,
@@ -760,10 +753,10 @@ async function logout() {
 	align-items: center;
 	justify-content: space-around;
 	padding: 8px 6px;
-	border: 1px solid rgba(15, 23, 42, 0.08);
+	border: 1px solid rgba(38, 33, 42, 0.08);
 	border-radius: 1.25rem;
 	background: rgba(255, 255, 255, 0.92);
-	box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+	box-shadow: 0 10px 30px rgba(38, 33, 42, 0.12);
 	backdrop-filter: blur(12px);
 }
 
@@ -779,7 +772,7 @@ async function logout() {
 	background: transparent;
 	font-size: 0.68rem;
 	font-weight: 600;
-	color: #94a3b8;
+	color: #827783;
 	text-decoration: none;
 	cursor: pointer;
 	transition:
@@ -788,8 +781,8 @@ async function logout() {
 }
 
 .mobile-link--active {
-	background: #eff6ff;
-	color: #2563eb;
+	background: #f4ebf0;
+	color: #704660;
 }
 
 .mobile-link--danger:hover {
@@ -800,7 +793,7 @@ async function logout() {
 	position: fixed;
 	inset: 0;
 	z-index: 60;
-	background: rgba(15, 23, 42, 0.28);
+	background: rgba(38, 33, 42, 0.28);
 }
 
 .activity-panel {
@@ -813,7 +806,7 @@ async function logout() {
 	width: min(100vw, 380px);
 	height: 100vh;
 	background: #fff;
-	box-shadow: -12px 0 40px rgba(15, 23, 42, 0.12);
+	box-shadow: -12px 0 40px rgba(38, 33, 42, 0.12);
 	animation: activity-slide 0.2s ease;
 }
 
@@ -834,7 +827,7 @@ async function logout() {
 	justify-content: space-between;
 	gap: 12px;
 	padding: 20px 18px 14px;
-	border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+	border-bottom: 1px solid rgba(38, 33, 42, 0.06);
 }
 
 .activity-title {
@@ -843,13 +836,13 @@ async function logout() {
 	font-size: 1.15rem;
 	font-weight: 700;
 	letter-spacing: -0.02em;
-	color: #0f172a;
+	color: #26212a;
 }
 
 .activity-subtitle {
 	margin: 4px 0 0;
 	font-size: 0.8rem;
-	color: #94a3b8;
+	color: #827783;
 }
 
 .activity-close {
@@ -860,14 +853,14 @@ async function logout() {
 	height: 34px;
 	border: none;
 	border-radius: 0.65rem;
-	background: #f1f5f9;
-	color: #64748b;
+	background: #f1ebef;
+	color: #675e69;
 	cursor: pointer;
 }
 
 .activity-close:hover {
-	background: #e2e8f0;
-	color: #0f172a;
+	background: #e6dee3;
+	color: #26212a;
 }
 
 .activity-body {
@@ -879,7 +872,7 @@ async function logout() {
 .activity-empty {
 	margin: 24px 10px;
 	font-size: 0.9rem;
-	color: #94a3b8;
+	color: #827783;
 	text-align: center;
 }
 
@@ -905,14 +898,14 @@ async function logout() {
 }
 
 .activity-item-btn:hover {
-	background: #f8fafc;
+	background: #faf7f8;
 }
 
 .activity-item-text {
 	font-size: 0.9rem;
 	font-weight: 600;
 	line-height: 1.35;
-	color: #0f172a;
+	color: #26212a;
 }
 
 .activity-item-meta {
@@ -921,7 +914,7 @@ async function logout() {
 	align-items: center;
 	gap: 6px;
 	font-size: 0.75rem;
-	color: #94a3b8;
+	color: #827783;
 }
 
 @media (min-width: 768px) {

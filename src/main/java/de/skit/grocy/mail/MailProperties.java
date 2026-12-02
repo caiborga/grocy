@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "app.mail")
 public class MailProperties {
 
-    private String from = "noreply@grocy.local";
+    private String from = "noreply@notefairy.local";
     private boolean enabled = false;
 
     public String getFrom() {

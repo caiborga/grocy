@@ -6,7 +6,7 @@
 
 				<p class="g-page-sub">
 					Hier informieren wir darüber, wie personenbezogene Daten bei
-					der Nutzung von Grocy verarbeitet werden.
+					der Nutzung von NoteFairy verarbeitet werden.
 				</p>
 
 				<LegalProjectNotice />
@@ -30,7 +30,7 @@
 				<div class="legal-block">
 					<h2>2. Hosting und Serverprotokolle</h2>
 					<p>
-						Grocy wird bei der netcup GmbH, Emmy-Noether-Straße 10,
+						NoteFairy wird bei der netcup GmbH, Emmy-Noether-Straße 10,
 						76131 Karlsruhe, gehostet. Beim Aufruf können
 						insbesondere IP-Adresse, Zeitpunkt, aufgerufene Adresse,
 						HTTP-Methode, Statuscode, Datenmenge, Referrer und
@@ -94,7 +94,7 @@
 						6 Abs. 1 Buchst. b DSGVO.
 					</p>
 					<p>
-						Grocy bindet keine Webanalyse- oder Werbedienste ein und
+						NoteFairy bindet keine Webanalyse- oder Werbedienste ein und
 						setzt keine Tracking-Cookies.
 					</p>
 				</div>
@@ -259,7 +259,7 @@ import LegalProjectNotice from '../components/LegalProjectNotice.vue'
 
 .legal-block p {
 	margin: 0 0 8px;
-	color: #475569;
+	color: #574e58;
 	line-height: 1.55;
 }
 
