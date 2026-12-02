@@ -122,7 +122,20 @@
 			</div>
 		</header>
 
-		<main :class="showNav ? 'app-main app-main--nav' : 'app-main'">
+		<main
+			class="app-main"
+			:class="{
+				'app-main--nav': showNav,
+				'app-main--magic': showMagicBackground
+			}"
+		>
+			<div v-if="showMagicBackground" class="magic-background-stars" aria-hidden="true">
+				<span
+					v-for="([x, y], index) in backgroundStars"
+					:key="index"
+					:style="{ left: x + '%', top: y + '%', animationDelay: -index * 1.7 + 's' }"
+				/>
+			</div>
 			<RouterView />
 		</main>
 
@@ -229,11 +242,13 @@
 				</button>
 			</div>
 		</aside>
+		<MagicCursorTrail v-if="showNav && userStore.magicModeEnabled && userStore.me?.magicCursorTrail !== false" />
 	</div>
 </template>
 
 <script setup>
 import BrandMark from "@/components/BrandMark.vue";
+import MagicCursorTrail from "@/components/MagicCursorTrail.vue";
 import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
@@ -312,6 +327,10 @@ const groupedEvents = computed(() => {
 });
 
 const showNav = computed(() => !!route.meta.requiresAuth);
+const showMagicBackground = computed(
+	() => showNav.value && userStore.magicModeEnabled && userStore.me?.magicBackground === true
+);
+const backgroundStars = [[3, 21], [13, 36], [7, 57], [4, 76], [88, 23], [96, 40], [84, 64], [96, 80]];
 
 const navItems = [
 	{ label: "Liste", to: "/lists" },
@@ -738,6 +757,65 @@ async function logout() {
 
 .app-main--nav {
 	padding-bottom: 5.5rem;
+}
+
+.app-main--magic {
+	isolation: isolate;
+}
+
+.app-main--magic :deep(.g-page) {
+	background: transparent;
+}
+
+.app-main--magic::before,
+.magic-background-stars {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+}
+
+.app-main--magic::before {
+	background:
+		radial-gradient(ellipse 75% 65% at 0% 19%, #ebd5e5, transparent),
+		radial-gradient(ellipse 70% 66% at 100% 80%, #f4e3cd, transparent),
+		linear-gradient(145deg, #f7eff4, #faf5ed);
+	content: "";
+}
+
+.magic-background-stars {
+	overflow: hidden;
+}
+
+.magic-background-stars span {
+	position: absolute;
+	width: 8px;
+	height: 8px;
+	background: #b48b56;
+	clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+	opacity: 0.24;
+}
+
+.magic-background-stars span:nth-child(even) {
+	width: 6px;
+	height: 6px;
+	background: #ab739d;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.magic-background-stars span {
+		animation: magic-twinkle 12s ease-in-out infinite;
+	}
+}
+
+@keyframes magic-twinkle {
+	0%, 30% { opacity: 0; transform: translate(0, 0) scale(0.65); }
+	12%, 20% { opacity: 0.65; transform: translate(0, 0) scale(1); }
+	33%, 63% { opacity: 0; transform: translate(-2vw, 5vh) scale(0.65); }
+	45%, 53% { opacity: 0.7; transform: translate(-2vw, 5vh) scale(1); }
+	66%, 97% { opacity: 0; transform: translate(2vw, -4vh) scale(0.65); }
+	78%, 85% { opacity: 0.6; transform: translate(2vw, -4vh) scale(1); }
+	100% { opacity: 0; transform: translate(0, 0) scale(0.65); }
 }
 
 .mobile-nav {

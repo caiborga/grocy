@@ -1,6 +1,14 @@
 import { Role } from "./Role";
 
-export interface Me {
+export interface MagicSettings {
+	magicMode: boolean;
+	magicCursorTrail: boolean;
+	magicCheckFairy: boolean;
+	magicCheckDust: boolean;
+	magicBackground: boolean;
+}
+
+export interface Me extends MagicSettings {
 	id: string;
 	name: string;
 	email: string;

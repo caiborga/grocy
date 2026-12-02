@@ -290,13 +290,21 @@
 								:key="item.id"
 								class="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_90px_auto]"
 							>
-								<input
-									type="checkbox"
-									class="h-4 w-4 cursor-pointer accent-primary disabled:opacity-50"
-									v-model="item.checked"
-									:disabled="togglingIds.has(item.id)"
-									@change="toggle(item)"
-								/>
+								<span class="relative inline-flex">
+									<input
+										type="checkbox"
+										class="h-4 w-4 cursor-pointer accent-primary disabled:opacity-50"
+										v-model="item.checked"
+										:disabled="togglingIds.has(item.id) || heldRows.has(item.id)"
+										@change="toggle(item, $event)"
+									/>
+									<MagicDust
+										v-if="heldRows.get(item.id)?.flight || heldRows.get(item.id)?.dust"
+										:flight="heldRows.get(item.id).flight"
+										:dust="heldRows.get(item.id).dust"
+										@finished="releaseCheckedRow(item.id)"
+									/>
+								</span>
 
 								<div class="min-w-0">
 									<div class="flex min-w-0 items-center gap-1.5">
@@ -645,6 +653,7 @@ import { useRoute } from "vue-router";
 import { listService, listWriteState } from "@/services/listService";
 import { subscribeToList } from "@/services/listLive";
 import ListPresence from "@/components/ListPresence.vue";
+import MagicDust from "@/components/MagicDust.vue";
 import { useUserStore } from "@/stores/userStore";
 import { useActivityStore } from "@/stores/activityStore";
 import { ElMessage, ElMessageBox } from "element-plus";
@@ -654,9 +663,26 @@ import { usePermissions } from "@/composables/permissionComp";
 const { can } = usePermissions();
 const route = useRoute();
 
+const heldRows = ref(new Map());
+
+function releaseCheckedRow(itemId) {
+	window.clearTimeout(heldRows.value.get(itemId)?.timeout);
+	heldRows.value.delete(itemId);
+}
+
+function clearHeldRows() {
+	for (const itemId of heldRows.value.keys()) releaseCheckedRow(itemId);
+}
+
 const pageLoading = ref(false);
 const presentUsers = ref([]);
 const userStore = useUserStore();
+watch(() => userStore.magicModeEnabled, (enabled) => {
+	if (enabled) return;
+	for (const [itemId, row] of heldRows.value) {
+		if (row.flight || row.dust) releaseCheckedRow(itemId);
+	}
+});
 const activityStore = useActivityStore();
 const otherPresentUsers = computed(() => {
     const currentUserId = userStore.me?.id;
@@ -688,7 +714,7 @@ function startLiveUpdates(id) {
 
     async function refresh() {
         if (generation !== liveGeneration || refreshing || !dirty) return;
-        if (listWriteState.pending > 0) {
+        if (listWriteState.pending > 0 || heldRows.value.size > 0) {
             refreshTimer = setTimeout(refresh, 100);
             return;
         }
@@ -703,7 +729,7 @@ function startLiveUpdates(id) {
             ]);
             if (generation !== liveGeneration) return;
             // A response started before a local edit must not overwrite that edit.
-            if (revision !== listWriteState.revision || listWriteState.pending > 0
+            if (revision !== listWriteState.revision || listWriteState.pending > 0 || heldRows.value.size > 0
                 || filter !== selectedFilter.value || sort !== selectedSort.value) {
                 dirty = true;
             } else {
@@ -753,6 +779,7 @@ function restoreLiveUpdates(event) {
 window.addEventListener("pagehide", stopLiveUpdates);
 window.addEventListener("pageshow", restoreLiveUpdates);
 onBeforeUnmount(() => {
+    clearHeldRows();
     stopLiveUpdates();
     window.removeEventListener("pagehide", stopLiveUpdates);
     window.removeEventListener("pageshow", restoreLiveUpdates);
@@ -774,15 +801,15 @@ const renameItemTitle = ref("");
 const renameLoading = ref(false);
 
 const doneItems = computed(() =>
-	(items.value ?? []).filter((i) => i && i.checked === true)
+	(items.value ?? []).filter((i) => i && i.checked === true && !heldRows.value.has(i.id))
 );
 
 const openItems = computed(() =>
-	(items.value ?? []).filter((i) => i && i.checked !== true)
+	(items.value ?? []).filter((i) => i && (i.checked !== true || heldRows.value.has(i.id)))
 );
 
-const openCount = computed(() => openItems.value.length);
-const doneCount = computed(() => doneItems.value.length);
+const openCount = computed(() => items.value.filter((i) => i && i.checked !== true).length);
+const doneCount = computed(() => items.value.filter((i) => i?.checked === true).length);
 
 const progressPercent = computed(() => {
 	const total = list.value?.stats?.total ?? items.value.length;
@@ -839,6 +866,7 @@ watch(
 
 watch([selectedFilter, selectedSort], async () => {
 	if (!list.value?.id) return;
+	clearHeldRows();
 	pageLoading.value = true;
 	try {
 		await loadItems();
@@ -853,6 +881,7 @@ watch([selectedFilter, selectedSort], async () => {
 });
 
 async function getList() {
+    clearHeldRows();
     stopLiveUpdates();
     const generation = liveGeneration;
 	const raw = route.params.id;
@@ -1056,8 +1085,22 @@ async function clearDone() {
 	}
 }
 
-async function toggle(itemToToggle) {
-	if (!list.value?.id) return;
+async function toggle(itemToToggle, event) {
+	const listId = list.value?.id;
+	if (!listId) return;
+	const checked = event?.currentTarget?.checked ?? itemToToggle.checked;
+	if (checked) {
+		const preferences = userStore.me;
+		const flight = userStore.magicModeEnabled && preferences?.magicCheckFairy !== false
+			&& !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const dust = userStore.magicModeEnabled && preferences?.magicCheckDust !== false;
+		heldRows.value.set(itemToToggle.id, {
+			flight,
+			dust,
+			timeout: window.setTimeout(() => releaseCheckedRow(itemToToggle.id), flight || dust ? 1050 : 350)
+		});
+	}
+	itemToToggle.checked = checked;
 
 	const next = new Set(togglingIds.value);
 	next.add(itemToToggle.id);
@@ -1065,12 +1108,11 @@ async function toggle(itemToToggle) {
 	recomputeStatsFromItems();
 
 	try {
-		await listService.patchItem(list.value.id, itemToToggle.id, {
-			checked: itemToToggle.checked
-		});
+		await listService.patchItem(listId, itemToToggle.id, { checked });
 	} catch (e) {
 		console.error(e);
-		itemToToggle.checked = !itemToToggle.checked;
+		releaseCheckedRow(itemToToggle.id);
+		itemToToggle.checked = !checked;
 		recomputeStatsFromItems();
 		ElMessage.error(
 			"Status konnte nicht gespeichert werden. Bitte erneut antippen."

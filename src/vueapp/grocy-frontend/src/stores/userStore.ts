@@ -1,12 +1,17 @@
 import { ACCESS_TOKEN_KEY } from "@/constants/auth";
 import { LoginRequest } from "@/models/Login";
-import { Me } from "@/models/Me";
+import type { MagicSettings, Me } from "@/models/Me";
 import { RegisterRequest } from "@/models/Register";
 import { authService } from "@/services/authService";
 import { userService } from "@/services/userService";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { useHouseholdStore } from "./householdStore";
+
+function hasMagicEffects(settings: MagicSettings) {
+	return settings.magicCursorTrail !== false || settings.magicCheckFairy !== false
+		|| settings.magicCheckDust !== false || settings.magicBackground === true;
+}
 
 export const useUserStore = defineStore("user", () => {
 	const me = ref<Me | null>(null);
@@ -21,6 +26,11 @@ export const useUserStore = defineStore("user", () => {
 	);
 
 	const role = computed(() => me.value?.role ?? null);
+	const disablingMagicModeFor = ref<string | null>(null);
+	const magicModeEnabled = computed(
+		() => me.value?.magicMode === true && hasMagicEffects(me.value)
+			&& disablingMagicModeFor.value !== me.value.id
+	);
 
 	async function loadMe(force = false) {
 		if (!token.value) {
@@ -81,15 +91,37 @@ export const useUserStore = defineStore("user", () => {
 		return authService.register(payload);
 	}
 
+	async function setMagicMode(settings: Partial<MagicSettings>) {
+		const account = me.value;
+		if (!account) return;
+		const { id: userId } = account;
+		const anyEffects = hasMagicEffects({ ...account, ...settings });
+		const disabling = settings.magicMode === false || (settings.magicMode !== true && !anyEffects);
+		if (disabling) disablingMagicModeFor.value = userId;
+		try {
+			await userService.setMagicMode(settings);
+			if (me.value?.id !== userId) return;
+			Object.assign(me.value, settings);
+			if (!hasMagicEffects(me.value)) {
+				if (settings.magicMode === true) me.value.magicCheckDust = true;
+				else me.value.magicMode = false;
+			}
+		} finally {
+			if (disabling && disablingMagicModeFor.value === userId) disablingMagicModeFor.value = null;
+		}
+	}
+
 	return {
 		me,
 		isAuthenticated,
 		activeHouseholdId,
 		role,
+		magicModeEnabled,
 		loadMe,
 		login,
 		logout,
 		register,
+		setMagicMode,
 		setActiveHousehold
 	};
 });
