@@ -1,5 +1,6 @@
 package de.skit.grocy.security;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -8,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import de.skit.grocy.common.enums.Role;
 import de.skit.grocy.common.exceptions.NotFoundException;
 import de.skit.grocy.households.member.HouseholdMemberRepository;
+import de.skit.grocy.security.dto.MagicModeRequest;
 import de.skit.grocy.security.dto.MeResponse;
 import de.skit.grocy.user.UserEntity;
 import de.skit.grocy.user.UserRepository;
@@ -47,8 +49,30 @@ public class MeService {
                 user.getUpdatedAt(),
                 user.getActiveHouseholdId(),
                 role,
-                platformAdminService.isAdmin(user)
+                platformAdminService.isAdmin(user),
+                user.isMagicMode() && user.hasMagicEffects(),
+                user.isMagicCursorTrail(),
+                user.isMagicCheckFairy(),
+                user.isMagicCheckDust(),
+                user.isMagicBackground()
             );
+    }
+
+    @Transactional
+    public void setMagicMode(MagicModeRequest request, UserPrincipal principal) {
+        UUID userId = principal.getUser().getId();
+        OffsetDateTime updatedAt = OffsetDateTime.now();
+        if (userRepository.updateMagicMode(userId, request.enabled(),
+                request.magicCursorTrail(), request.magicCheckFairy(), request.magicCheckDust(),
+                request.magicBackground(), updatedAt) == 0) {
+            throw new NotFoundException("Nicht gefunden");
+        }
+
+        UserEntity user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("Nicht gefunden"));
+        if (user.isMagicMode() && !user.hasMagicEffects()) {
+            boolean turningOn = Boolean.TRUE.equals(request.enabled());
+            userRepository.updateMagicMode(userId, turningOn, null, null, turningOn ? true : null, null, updatedAt);
+        }
     }
 
     @Transactional

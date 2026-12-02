@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -165,6 +166,71 @@ class AuthAccountAdminHealthTest extends IntegrationTestBase {
 
         mockMvc.perform(get("/swagger-ui.html"))
             .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void magicModeIsStoredForTheAuthenticatedAccount() throws Exception {
+        String token = registerAndLogin("magic-mode@example.com");
+        String otherToken = registerAndLogin("magic-mode-other@example.com");
+
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
+            .andExpect(jsonPath("$.magicMode").value(false));
+        mockMvc.perform(patch("/api/me/magic-mode")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"enabled\":true}"))
+            .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
+            .andExpect(jsonPath("$.magicMode").value(true))
+            .andExpect(jsonPath("$.magicCursorTrail").value(true))
+            .andExpect(jsonPath("$.magicCheckFairy").value(true))
+            .andExpect(jsonPath("$.magicCheckDust").value(true))
+            .andExpect(jsonPath("$.magicBackground").value(false));
+        mockMvc.perform(patch("/api/me/magic-mode")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"magicCheckFairy\":false,\"magicBackground\":true}"))
+            .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
+            .andExpect(jsonPath("$.magicMode").value(true))
+            .andExpect(jsonPath("$.magicCursorTrail").value(true))
+            .andExpect(jsonPath("$.magicCheckFairy").value(false))
+            .andExpect(jsonPath("$.magicCheckDust").value(true))
+            .andExpect(jsonPath("$.magicBackground").value(true));
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + otherToken))
+            .andExpect(jsonPath("$.magicMode").value(false))
+            .andExpect(jsonPath("$.magicCheckFairy").value(true))
+            .andExpect(jsonPath("$.magicBackground").value(false));
+        mockMvc.perform(get("/api/me/export").header("Authorization", "Bearer " + token))
+            .andExpect(jsonPath("$.account.magicMode").value(true))
+            .andExpect(jsonPath("$.account.magicBackground").value(true));
+        mockMvc.perform(patch("/api/me/magic-mode")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"magicCursorTrail\":false,\"magicCheckDust\":false,\"magicBackground\":false}"))
+            .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
+            .andExpect(jsonPath("$.magicMode").value(false))
+            .andExpect(jsonPath("$.magicCheckDust").value(false));
+        mockMvc.perform(patch("/api/me/magic-mode")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"enabled\":true}"))
+            .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
+            .andExpect(jsonPath("$.magicMode").value(true))
+            .andExpect(jsonPath("$.magicCursorTrail").value(false))
+            .andExpect(jsonPath("$.magicCheckFairy").value(false))
+            .andExpect(jsonPath("$.magicCheckDust").value(true))
+            .andExpect(jsonPath("$.magicBackground").value(false));
+        mockMvc.perform(patch("/api/me/magic-mode")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"enabled\":false}"))
+            .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
+            .andExpect(jsonPath("$.magicMode").value(false))
+            .andExpect(jsonPath("$.magicCheckFairy").value(false));
     }
 
     @Test

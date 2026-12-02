@@ -84,13 +84,18 @@ public class AccountService {
         UserEntity user = reload(principal);
         Map<String, Object> export = new LinkedHashMap<>();
         export.put("exportedAt", OffsetDateTime.now().toString());
-        export.put("account", Map.of(
-                "id", user.getId(),
-                "displayName", user.getName(),
-                "email", user.getEmail(),
-                "createdAt", String.valueOf(user.getCreatedAt()),
-                "lastLoginAt", String.valueOf(user.getLastLoginAt()),
-                "emailVerified", user.isEmailVerified()));
+        export.put("account", Map.ofEntries(
+                Map.entry("id", user.getId()),
+                Map.entry("displayName", user.getName()),
+                Map.entry("email", user.getEmail()),
+                Map.entry("createdAt", String.valueOf(user.getCreatedAt())),
+                Map.entry("lastLoginAt", String.valueOf(user.getLastLoginAt())),
+                Map.entry("emailVerified", user.isEmailVerified()),
+                Map.entry("magicMode", user.isMagicMode() && user.hasMagicEffects()),
+                Map.entry("magicCursorTrail", user.isMagicCursorTrail()),
+                Map.entry("magicCheckFairy", user.isMagicCheckFairy()),
+                Map.entry("magicCheckDust", user.isMagicCheckDust()),
+                Map.entry("magicBackground", user.isMagicBackground())));
 
         List<Map<String, Object>> households = new ArrayList<>();
         for (HouseholdMemberEntity membership : memberRepository.findByUserId(user.getId())) {

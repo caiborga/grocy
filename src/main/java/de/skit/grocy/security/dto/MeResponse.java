@@ -13,5 +13,10 @@ public record MeResponse(
         OffsetDateTime updatedAt,
         UUID activeHouseholdId,
         Role role,
-        boolean platformAdmin
+        boolean platformAdmin,
+        boolean magicMode,
+        boolean magicCursorTrail,
+        boolean magicCheckFairy,
+        boolean magicCheckDust,
+        boolean magicBackground
 ) {}

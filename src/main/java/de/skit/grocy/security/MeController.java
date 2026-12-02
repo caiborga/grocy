@@ -11,12 +11,15 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import de.skit.grocy.account.AccountService;
 import de.skit.grocy.security.dto.AuthMessageResponse;
+import de.skit.grocy.security.dto.MagicModeRequest;
 import de.skit.grocy.security.dto.MeResponse;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api")
@@ -33,6 +36,14 @@ public class MeController {
     @GetMapping("/me")
     public MeResponse me(@AuthenticationPrincipal UserPrincipal principal) {
         return service.getMe(principal);
+    }
+
+    @PatchMapping("/me/magic-mode")
+    public ResponseEntity<Void> setMagicMode(
+            @Valid @RequestBody MagicModeRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        service.setMagicMode(request, principal);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/me/active-household/{householdId}")

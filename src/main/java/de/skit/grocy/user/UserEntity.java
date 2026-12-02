@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 import de.skit.grocy.households.member.HouseholdMemberEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,6 +17,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 
 @Entity
+@DynamicUpdate
 public class UserEntity {
 
     @Id
@@ -54,6 +57,21 @@ public class UserEntity {
 
     @Column(name = "active_household_id")
     private UUID activeHouseholdId;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean magicMode;
+
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean magicCursorTrail = true;
+
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean magicCheckFairy = true;
+
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean magicCheckDust = true;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean magicBackground;
 
     public UserEntity() {
     }
@@ -102,6 +120,30 @@ public class UserEntity {
 
     public UUID getActiveHouseholdId() {
         return activeHouseholdId;
+    }
+
+    public boolean isMagicMode() {
+        return magicMode;
+    }
+
+    public boolean isMagicCursorTrail() {
+        return magicCursorTrail;
+    }
+
+    public boolean isMagicCheckFairy() {
+        return magicCheckFairy;
+    }
+
+    public boolean isMagicCheckDust() {
+        return magicCheckDust;
+    }
+
+    public boolean isMagicBackground() {
+        return magicBackground;
+    }
+
+    public boolean hasMagicEffects() {
+        return magicCursorTrail || magicCheckFairy || magicCheckDust || magicBackground;
     }
 
     public boolean isEmailVerified() {
