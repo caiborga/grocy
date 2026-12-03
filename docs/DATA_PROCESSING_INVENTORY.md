@@ -1,6 +1,6 @@
 # Datenverarbeitungsinventar (technisch)
 
-Dieses Dokument beschreibt die in NoteFairy erkennbaren Verarbeitungen. Es ist
+Dieses Dokument beschreibt die in ListFairy erkennbaren Verarbeitungen. Es ist
 keine Rechtsberatung und behauptet keine DSGVO-Konformität.
 
 Platzhalter mit `TODO` müssen vom Betreiber ergänzt werden.

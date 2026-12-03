@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "NoteFairy",
-  "short_name": "NoteFairy",
+  "name": "ListFairy",
+  "short_name": "ListFairy",
   "lang": "de",
   "description": "Gemeinsame Einkaufslisten und Rezepte für deinen Haushalt.",
   "start_url": "/",

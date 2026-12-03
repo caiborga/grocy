@@ -57,7 +57,7 @@ public class MeController {
     public ResponseEntity<Map<String, Object>> export(@AuthenticationPrincipal UserPrincipal principal) {
         Map<String, Object> body = accountService.export(principal);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"NoteFairy-export.json\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ListFairy-export.json\"")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body);
     }

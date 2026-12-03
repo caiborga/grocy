@@ -3,7 +3,7 @@
 		<header v-if="showNav" class="app-topbar">
 			<div class="app-topbar-inner">
 				<div class="topbar-left">
-					<RouterLink to="/lists" class="brand-link" aria-label="NoteFairy">
+					<RouterLink to="/lists" class="brand-link" aria-label="ListFairy">
 						<BrandMark class="brand-logo" />
 					</RouterLink>
 

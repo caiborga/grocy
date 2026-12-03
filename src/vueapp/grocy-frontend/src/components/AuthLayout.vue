@@ -1,7 +1,7 @@
 <template>
 	<div class="auth-shell">
 		<div class="auth-frame">
-			<RouterLink to="/" class="auth-brand" aria-label="NoteFairy Startseite">
+			<RouterLink to="/" class="auth-brand" aria-label="ListFairy Startseite">
 				<BrandMark class="auth-logo" />
 			</RouterLink>
 

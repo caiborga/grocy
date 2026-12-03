@@ -126,7 +126,7 @@ async function exportData() {
 		const url = URL.createObjectURL(blob);
 		const link = document.createElement("a");
 		link.href = url;
-		link.download = "NoteFairy-export.json";
+		link.download = "ListFairy-export.json";
 		link.click();
 		URL.revokeObjectURL(url);
 		ElMessage.success("Export heruntergeladen");

@@ -22,12 +22,12 @@ public class MailService {
     }
 
     public void sendVerificationMail(String to, String link) {
-        send(to, "NoteFairy E-Mail bestätigen",
-                "Willkommen bei NoteFairy!\n\nBitte bestätige deine E-Mail-Adresse über diesen Link:\n" + link);
+        send(to, "ListFairy E-Mail bestätigen",
+                "Willkommen bei ListFairy!\n\nBitte bestätige deine E-Mail-Adresse über diesen Link:\n" + link);
     }
 
     public void sendPasswordResetMail(String to, String link) {
-        send(to, "NoteFairy Passwort zurücksetzen",
+        send(to, "ListFairy Passwort zurücksetzen",
                 "Du kannst dein Passwort über diesen Link zurücksetzen:\n" + link
                         + "\n\nFalls du das nicht angefordert hast, kannst du diese Mail ignorieren.");
     }

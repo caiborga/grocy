@@ -18,7 +18,7 @@
 </template>
 
 <script setup>
-import fairyUrl from "@/assets/notefairy-flight.svg";
+import fairyUrl from "@/assets/listfairy-flight.svg";
 
 defineProps({ flight: Boolean, dust: { type: Boolean, default: true } });
 defineEmits(["finished"]);

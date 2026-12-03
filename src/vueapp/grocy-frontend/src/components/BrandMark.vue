@@ -1,7 +1,7 @@
 <template>
 	<span class="brand-mark" aria-hidden="true">
-		<img src="/notefairy-mark.svg" alt="" width="32" height="32" />
-		<span>NoteFairy</span>
+		<img src="/listfairy-mark.svg" alt="" width="32" height="32" />
+		<span>ListFairy</span>
 	</span>
 </template>
 

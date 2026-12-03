@@ -144,8 +144,8 @@
 		height: 60px;
 		margin: 0 auto 0.5rem;
 		background:
-			url("/notefairy-mark.svg") left 32px top 11px / 22px 22px no-repeat,
-			url("./notefairy-landing-fairy.svg") left -17px top -4px / 104px auto no-repeat;
+			url("/listfairy-mark.svg") left 32px top 11px / 22px 22px no-repeat,
+			url("./listfairy-landing-fairy.svg") left -17px top -4px / 104px auto no-repeat;
 		opacity: 0.55;
 		content: "";
 	}

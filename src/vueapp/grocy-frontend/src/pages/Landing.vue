@@ -2,7 +2,7 @@
 	<main class="landing">
 		<header class="topbar">
 			<div class="topbar-inner">
-				<a href="#top" class="brand-link" aria-label="NoteFairy">
+				<a href="#top" class="brand-link" aria-label="ListFairy">
 					<BrandMark class="topbar-logo" />
 				</a>
 
@@ -54,9 +54,9 @@
 				<img
 					:src="comicUrl"
 					:class="{ 'is-ready': comicReady }"
-					alt="Ein ratloser Einkäufer tauscht seine losen Zettel gegen die NoteFairy-Einkaufsliste und füllt entspannt seinen Wagen."
-					width="1440"
-					height="960"
+					alt="Ein geflügeltes ListFairy-Häkchen bündelt die losen Einkaufszettel auf dem Handy. Mit der Liste füllt der Einkäufer seinen Wagen."
+					width="1536"
+					height="1024"
 					fetchpriority="high"
 					decoding="async"
 					@load="revealComic"
@@ -94,7 +94,7 @@
 			<div class="cta-inner">
 				<h2>Bereit für einen aufgeräumten Einkauf?</h2>
 				<p>
-					Öffne NoteFairy, teile Listen mit deinem Haushalt und vergiss
+					Öffne ListFairy, teile Listen mit deinem Haushalt und vergiss
 					das Zettelchaos.
 				</p>
 				<router-link
@@ -122,7 +122,7 @@
 
 <script setup lang="ts">
 import BrandMark from "@/components/BrandMark.vue";
-import comicUrl from "@/assets/notefairy-comic.jpg";
+import comicUrl from "@/assets/listfairy-comic-story.png";
 import {
 	List,
 	User,
@@ -298,7 +298,7 @@ const features = [
 	inset-block-start: calc(40px - 0.2663 * var(--fairy-width));
 	width: var(--fairy-width);
 	aspect-ratio: 184 / 124;
-	background: url("../assets/notefairy-landing-fairy.svg") center / contain no-repeat;
+	background: url("../assets/listfairy-landing-fairy.svg") center / contain no-repeat;
 	opacity: 0.32;
 	pointer-events: none;
 	content: "";
@@ -306,12 +306,7 @@ const features = [
 
 .hero-comic {
 	margin: 0;
-	overflow: hidden;
 	aspect-ratio: 3 / 2;
-	border: 1px solid var(--g-border);
-	border-radius: 0.875rem;
-	background: var(--g-primary-soft);
-	box-shadow: 0 16px 40px rgb(38 33 42 / 12%);
 }
 
 .hero-comic img {

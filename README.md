@@ -1,6 +1,6 @@
-# NoteFairy
+# ListFairy
 
-NoteFairy is a lightweight web application for **managing shared grocery lists within households**. The project is primarily a learning project focused on gaining hands-on experience with **Spring Boot** and DevOps practices, while keeping the application simple, collaborative, and fast.
+ListFairy is a lightweight web application for **managing shared grocery lists within households**. The project is primarily a learning project focused on gaining hands-on experience with **Spring Boot** and DevOps practices, while keeping the application simple, collaborative, and fast.
 
 ## Features
 
