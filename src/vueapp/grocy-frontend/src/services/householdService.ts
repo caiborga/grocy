@@ -26,7 +26,7 @@ export const householdService = {
 		return api.post(`/households/${householdId}/transfer-ownership`, { userId });
 	},
 
-    createList(householdId: string, payload: { name: string }) {
+    createList(householdId: string, payload: { title: string; todo: boolean }) {
 		return api.post(`/households/${householdId}/lists`, payload);
 	}
 };

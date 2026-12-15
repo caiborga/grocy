@@ -43,6 +43,10 @@ export const listService = {
 		return write(() => api.patch(`/lists/${listId}/items/${itemId}`, patch));
 	},
 
+    updateGroup(listId: string, change: { name: string; note?: string; itemIds?: string[]; remove?: boolean }) {
+        return write(() => api.patch<Record<string, string>>(`/lists/${listId}/todo-groups`, change));
+    },
+
 	deleteList(listId: string) {
 		return write(() => api.delete(`/lists/${listId}`));
 	},

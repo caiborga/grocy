@@ -8,6 +8,9 @@
 	--g-surface: #ffffff;
 	--g-bg: #f7f3ef;
 	--g-primary-rgb: 112, 70, 96;
+	--shopping-accent: color-mix(in srgb, var(--g-primary) 88%, black);
+	--todo-accent: var(--g-primary);
+	--member-accent: color-mix(in srgb, var(--g-primary) 85%, white);
 	--g-primary: rgb(var(--g-primary-rgb));
 	--g-primary-hover: #583149;
 	--g-primary-soft: #f4ebf0;
@@ -199,6 +202,54 @@
 	--el-empty-fill-color-7: #e6dee3;
 	--el-empty-fill-color-8: #ded4db;
 	--el-empty-fill-color-9: #d7cbd4;
+}
+
+
+.panel-add {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: var(--g-primary-deep);
+    border-radius: 50%;
+}
+
+.panel-add .el-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--g-primary-soft);
+    border: 1px solid color-mix(in srgb, var(--g-primary) 42%, white);
+}
+
+.panel-add[data-tab] .el-icon {
+    color: var(--tab-accent);
+    background: color-mix(in srgb, var(--tab-accent) 12%, white);
+    border-color: color-mix(in srgb, var(--tab-accent) 42%, white);
+}
+
+.panel-add:is(:hover, :focus-visible, :active) .el-icon {
+    color: white;
+    background: var(--tab-accent, var(--g-primary));
+    border-color: var(--tab-accent, var(--g-primary));
+}
+
+.el-button.plus-button.is-circle {
+	border-radius: 50%;
+	border: 1px solid color-mix(in srgb, var(--g-primary) 78%, black);
+}
+
+.el-button.plus-button.is-disabled {
+	border-color: color-mix(in srgb, var(--g-primary) 55%, white);
+}
+
+.plus-label > .el-icon {
+	width: 1.35em;
+	height: 1.35em;
+	border: 1px solid currentColor;
+	border-radius: 50%;
 }
 
 .el-button--primary {

@@ -1,36 +1,15 @@
 <template>
-    <div class="g-page">
-        <div class="g-page-inner space-y-4">
-            <header class="g-panel">
-                <div class="grid grid-cols-[1fr_auto] items-center gap-3">
-                    <div>
-                        <h1 class="g-page-title">
-                            Haushalte
-                        </h1>
-
-                        <p class="g-page-sub">
-                            Verwalte Haushalte & Mitglieder
-                        </p>
-                    </div>
-
-                    <el-button type="primary" circle size="large" title="Neuer Haushalt" @click="openCreate = true">
-                        <el-icon>
-                            <Plus />
-                        </el-icon>
-                    </el-button>
-                </div>
-            </header>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="g-page households-page">
+        <div class="g-page-inner household-layout">
+            <div class="household-panels grid grid-cols-1 md:grid-cols-3 gap-4">
                 <section class="g-panel md:col-span-1">
-                    <div class="flex items-center justify-between gap-3 mb-4">
-                        <h2 class="font-display text-lg font-bold text-ink">
-                            Deine Haushalte
-                        </h2>
-
-                        <span class="g-chip g-chip-success">
-                            {{ activeHouseholds.length }}
-                        </span>
+                    <div class="household-heading flex items-center gap-1 mb-4">
+                        <h1 class="mr-auto font-display text-xl font-bold leading-snug text-ink">Haushalte</h1>
+                        <span class="g-chip g-chip-success">{{ activeHouseholds.length }}</span>
+                        <button type="button" class="panel-add" title="Neuer Haushalt"
+                            aria-label="Neuer Haushalt" @click="openCreate = true">
+                            <el-icon :size="18"><Plus /></el-icon>
+                        </button>
                     </div>
 
                     <div v-if="activeHouseholds.length === 0" class="g-empty">
@@ -43,45 +22,52 @@
                         </div>
                     </div>
 
-                    <ul v-else class="household-list">
-                        <li v-for="h in activeHouseholds" :key="h.id">
-                            <button
-                                type="button"
-                                class="household-item"
-                                :class="{
-                                    'household-item--active': selected?.id === h.id
-                                }"
-                                @click="selectHouseholdById(h.id)"
-                            >
-                                <span class="household-avatar" aria-hidden="true">
-                                    <el-icon :size="18"><House /></el-icon>
-                                </span>
-
-                                <span class="household-copy">
-                                    <span class="household-item-title">
-                                        {{ householdName(h) }}
-                                    </span>
-                                    <span class="household-item-meta">
-                                        {{ householdMeta(h) }}
-                                    </span>
-                                </span>
-
-                                <span
-                                    v-if="selected?.id === h.id"
-                                    class="household-check"
-                                    aria-hidden="true"
+                    <template v-else>
+                        <el-select class="mobile-household" :model-value="selected?.id" size="large"
+                            filterable aria-label="Haushalt auswählen" placeholder="Haushalt auswählen"
+                            @change="selectHouseholdById">
+                            <el-option v-for="h in activeHouseholds" :key="h.id" :value="h.id" :label="householdName(h)" />
+                        </el-select>
+                        <ul class="household-list">
+                            <li v-for="h in activeHouseholds" :key="h.id">
+                                <button
+                                    type="button"
+                                    class="household-item"
+                                    :class="{
+                                        'household-item--active': selected?.id === h.id
+                                    }"
+                                    @click="selectHouseholdById(h.id)"
                                 >
-                                    <el-icon :size="16"><Check /></el-icon>
-                                </span>
-                            </button>
-                        </li>
-                    </ul>
+                                    <span class="household-avatar" aria-hidden="true">
+                                        <el-icon :size="18"><House /></el-icon>
+                                    </span>
+
+                                    <span class="household-copy">
+                                        <span class="household-item-title">
+                                            {{ householdName(h) }}
+                                        </span>
+                                        <span class="household-item-meta">
+                                            {{ householdMeta(h) }}
+                                        </span>
+                                    </span>
+
+                                    <span
+                                        v-if="selected?.id === h.id"
+                                        class="household-check"
+                                        aria-hidden="true"
+                                    >
+                                        <el-icon :size="16"><Check /></el-icon>
+                                    </span>
+                                </button>
+                            </li>
+                        </ul>
+                    </template>
                 </section>
 
                 <section class="g-panel md:col-span-2">
-                    <div class="grid grid-cols-[1fr_auto] items-start gap-3 mb-4">
-                        <div>
-                            <h2 class="font-display text-xl font-bold leading-snug text-ink pb-0.5">
+                    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 mb-4">
+                        <div class="min-w-0">
+                            <h2 :title="selectedName" class="line-clamp-2 break-words font-display text-xl font-bold leading-snug text-ink pb-0.5">
                                 {{ selectedName }}
                             </h2>
 
@@ -110,35 +96,35 @@
 
                     <div v-if="!selected" class="g-empty">
                         <div class="g-empty-title">
-                            Wähle links einen Haushalt
+                            Wähle einen Haushalt
                         </div>
                     </div>
 
-                    <template v-else>
-                        <el-tabs v-model="activeTab" type="border-card" class="household-tabs">
+                    <div v-else class="household-management">
+                        <el-tabs :class="{ 'has-action': actionLabel }" v-model="activeTab" stretch type="border-card" class="household-tabs">
                             <!-- Lists -->
-                            <el-tab-pane name="lists">
+                            <el-tab-pane v-for="tab in listTabs" :key="tab.name" :name="tab.name">
                                 <template #label>
                                     <span class="custom-tabs-label">
                                         <el-icon>
-                                            <List />
+                                            <component :is="tab.icon" />
                                         </el-icon>
-                                        <span>Listen</span>
+                                        <span>{{ tab.label }}</span>
                                     </span>
                                 </template>
 
-                                <div v-if="lists.length === 0" class="g-empty">
+                                <div v-if="tab.lists.length === 0" class="g-empty">
                                     <div class="g-empty-title">
-                                        Keine Listen
+                                        {{ tab.empty }}
                                     </div>
 
                                     <div class="g-empty-text">
-                                        Noch keine Listen in diesem Haushalt.
+                                        {{ tab.name === 'todos' ? 'Hier findest du die Aufgabenlisten deines Haushalts.' : 'Hier findest du die Einkaufslisten deines Haushalts.' }}
                                     </div>
                                 </div>
 
-                                <div v-else class="space-y-3">
-                                    <el-card v-for="l in lists" :key="l.id" shadow="never" class="list-card"
+                                <div v-else class="space-y-1.5 md:space-y-3">
+                                    <el-card v-for="l in tab.lists" :key="l.id" shadow="never" class="list-card"
                                         @click="goToList(l.id)">
                                         <div class="grid grid-cols-[1fr_auto] items-center gap-3">
                                             <div class="min-w-0">
@@ -153,7 +139,7 @@
                                                     </el-icon>
                                                 </div>
 
-                                                <p v-if="l.stats" class="text-sm text-muted mt-1">
+                                                <p v-if="l.stats" class="text-xs text-muted md:mt-1 md:text-sm">
                                                     {{ l.stats.checked }} / {{ l.stats.total }} erledigt
                                                 </p>
                                             </div>
@@ -182,15 +168,6 @@
                                     </el-card>
                                 </div>
 
-                                <el-card v-if="can(PERM.LIST_CREATE)" shadow="never"
-                                    class="list-card household-menu-item cursor-pointer mt-3"
-                                    @click="openCreateList = true">
-                                    <div class="flex items-center justify-center">
-                                        <el-icon>
-                                            <Plus />
-                                        </el-icon>
-                                    </div>
-                                </el-card>
                             </el-tab-pane>
 
                             <!-- Members -->
@@ -214,35 +191,25 @@
                                     </div>
                                 </div>
 
-                                <el-table v-else :data="members" stripe style="width: 100%">
-                                    <el-table-column prop="displayName" label="Name" min-width="180">
-                                        <template #default="{ row }">
-                                            <span class="font-medium">
-                                                {{ row.displayName ?? 'User' }}
-                                            </span>
-                                        </template>
-                                    </el-table-column>
+                                <ul v-else class="members divide-y divide-border">
+                                    <li v-for="row in members" :key="row.id" class="member-row">
+                                        <span class="member-name font-medium [overflow-wrap:anywhere]">
+                                            {{ row.displayName ?? 'User' }}
+                                        </span>
+                                        <el-select v-model="row.role" :aria-label="'Rolle von ' + row.displayName"
+                                            :disabled="!can(PERM.MEMBER_INVITE) || userIsOwner(row.role)"
+                                            @change="(val) => updateRole(row, val)">
+                                            <el-option v-if="row.role === 'OWNER'" label="Besitzer" value="OWNER" />
 
-                                    <el-table-column prop="role" label="Rolle" width="150">
-                                        <template #default="{ row }">
-                                            <el-select v-model="row.role" size="small" style="width: 130px"
-                                                :disabled="!can(PERM.MEMBER_INVITE) || userIsOwner(row.role)"
-                                                @change="(val) => updateRole(row, val)">
-                                                <el-option v-if="row.role === 'OWNER'" label="Besitzer" value="OWNER" />
-
-                                                <el-option v-for="r in selectableRoles" :key="r.value" :label="r.label"
-                                                    :value="r.value" />
-                                            </el-select>
-                                        </template>
-                                    </el-table-column>
-
-                                    <el-table-column v-if="can(PERM.HOUSEHOLD_TRANSFER) || can(PERM.MEMBER_DELETE)" label="" width="96" align="center">
-                                        <template #default="{ row }">
+                                            <el-option v-for="r in selectableRoles" :key="r.value" :label="r.label"
+                                                :value="r.value" />
+                                        </el-select>
+                                        <div class="flex justify-end gap-1">
                                             <el-button
                                                 v-if="can(PERM.HOUSEHOLD_TRANSFER) && !userIsOwner(row.role)"
                                                 circle
                                                 plain
-                                                size="small"
+                                                class="!ml-0"
                                                 title="Eigentum übertragen"
                                                 @click="transferOwnership(row)"
                                             >
@@ -254,7 +221,7 @@
                                                 v-if="can(PERM.MEMBER_DELETE)"
                                                 circle
                                                 plain
-                                                size="small"
+                                                class="!ml-0"
                                                 title="Mitglied entfernen"
                                                 :disabled="userIsOwner(row.role)"
                                                 @click="removeMember(row)"
@@ -263,22 +230,17 @@
                                                     <Delete />
                                                 </el-icon>
                                             </el-button>
-                                        </template>
-                                    </el-table-column>
-                                </el-table>
+                                        </div>
+                                    </li>
+                                </ul>
 
-                                <el-card v-if="can(PERM.MEMBER_INVITE)" shadow="never"
-                                    class="list-card household-menu-item cursor-pointer mt-3"
-                                    @click="openInvite = true">
-                                    <div class="flex items-center justify-center">
-                                        <el-icon>
-                                            <Plus />
-                                        </el-icon>
-                                    </div>
-                                </el-card>
                             </el-tab-pane>
                         </el-tabs>
-                    </template>
+                        <button v-if="actionLabel" type="button" class="panel-add" :data-tab="activeTab"
+                            :aria-label="actionLabel" :title="actionLabel" @click="openTabAction">
+                            <el-icon :size="18"><Plus /></el-icon>
+                        </button>
+                    </div>
 
                     <el-alert v-if="error" class="mt-4" type="error" :title="error" show-icon :closable="false" />
                 </section>
@@ -364,10 +326,10 @@
             </el-dialog>
 
             <!-- Create list dialog -->
-            <el-dialog v-model="openCreateList" title="Neue Liste" width="92%" class="max-w-[420px]" align-center>
+            <el-dialog v-model="openCreateList" :title="createTodo ? 'Neue To-do-Liste' : 'Neue Einkaufsliste'" width="92%" class="max-w-[420px]" align-center>
                 <el-form label-position="top">
                     <el-form-item label="Name der Liste">
-                        <el-input v-model="createListName" placeholder="z. B. Wocheneinkauf" size="large"
+                        <el-input v-model="createListName" :placeholder="createTodo ? 'z. B. Umzug' : 'z. B. Wocheneinkauf'" size="large"
                             @keyup.enter="createList" />
                     </el-form-item>
                 </el-form>
@@ -411,7 +373,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { ElLoading, ElMessage, ElMessageBox } from "element-plus";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useUserStore } from "@/stores/userStore";
 import { useHouseholdStore } from "@/stores/householdStore";
 import { usePermissions } from "@/composables/permissionComp";
@@ -430,7 +392,11 @@ const loading = ref(false);
 let loadingInstance = null;
 
 const error = ref("");
-const activeTab = ref("lists");
+const route = useRoute();
+const activeTab = computed({
+    get: () => ["todos", "members"].includes(route.query.tab) ? route.query.tab : "lists",
+    set: tab => router.replace({ query: { ...route.query, tab: tab === "lists" ? undefined : tab } })
+});
 
 const households = ref([]);
 const activeHouseholds = ref([]);
@@ -438,6 +404,18 @@ const selected = ref(null);
 
 const members = ref([]);
 const lists = ref([]);
+const listTabs = computed(() => [
+    {
+        name: "lists", label: "Einkauf", icon: "ShoppingCart",
+        empty: "Noch keine Einkaufslisten", createLabel: "Neue Einkaufsliste",
+        lists: lists.value.filter(list => !list.todo)
+    },
+    {
+        name: "todos", label: "To-dos", icon: "Checked",
+        empty: "Noch keine To-do-Listen", createLabel: "Neue To-do-Liste",
+        lists: lists.value.filter(list => list.todo)
+    }
+]);
 
 const openCreate = ref(false);
 const createName = ref("");
@@ -454,7 +432,23 @@ const inviteUrl = ref("");
 const inviteExpiresAt = ref("");
 
 const openCreateList = ref(false);
+const createTodo = computed(() => activeTab.value === "todos");
 const createListName = ref("");
+const actionLabel = computed(() => {
+    if (activeTab.value === "members") return can(PERM.MEMBER_INVITE) ? "Mitglied einladen" : "";
+    if (!can(PERM.LIST_CREATE)) return "";
+    return listTabs.value.find(tab => tab.name === activeTab.value)?.createLabel;
+});
+
+function openTabAction() {
+    if (activeTab.value === "members") {
+        openInvite.value = true;
+    } else {
+        createListName.value = "";
+        openCreateList.value = true;
+    }
+}
+
 const createListLoading = ref(false);
 
 const openEditListDialog = ref(false);
@@ -726,7 +720,7 @@ async function createList() {
     createListLoading.value = true;
 
     try {
-        await householdService.createList(selected.value.id, { title });
+        await householdService.createList(selected.value.id, { title, todo: createTodo.value });
 
         openCreateList.value = false;
         createListName.value = "";
@@ -942,6 +936,55 @@ function formatExpires(expiresAtIso) {
 </script>
 
 <style scoped>
+.households-page,
+.household-layout {
+    height: 100%;
+    min-height: 0;
+}
+
+.household-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.household-panels {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+}
+
+.household-panels > section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.household-list,
+.household-tabs :deep(.el-tab-pane) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #c3a9ba transparent;
+}
+
+.household-tabs :deep(.el-tabs__content) {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+}
+
+.household-tabs :deep(.el-tab-pane) {
+    height: 100%;
+    padding: 12px;
+}
+
+.household-panels .g-empty {
+    padding-block: 1rem;
+    overflow-y: auto;
+}
+
 .household-list {
     margin: 0;
     padding: 0;
@@ -963,18 +1006,6 @@ function formatExpires(expiresAtIso) {
     background: linear-gradient(180deg, #ffffff 0%, #faf7f8 100%);
     text-align: left;
     cursor: pointer;
-    transition:
-        background 0.15s ease,
-        border-color 0.15s ease,
-        box-shadow 0.15s ease,
-        transform 0.15s ease;
-}
-
-.household-item:hover {
-    border-color: #dac8d3;
-    background: linear-gradient(180deg, #fcfaf7 0%, #f4ebf0 100%);
-    box-shadow: 0 8px 18px rgba(112, 70, 96, 0.08);
-    transform: translateY(-1px);
 }
 
 .household-item--active {
@@ -1049,17 +1080,193 @@ function formatExpires(expiresAtIso) {
     border: 1px solid #dac8d3;
 }
 
+.members {
+    container-type: inline-size;
+}
+
+.member-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 135px 70px;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+}
+
+@container (max-width: 395px) {
+    .member-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .member-name {
+        grid-column: 1 / -1;
+    }
+}
+
+.household-management {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+}
+
 .household-tabs {
+    grid-area: 1 / 1;
+    min-width: 0;
+    min-height: 0;
     border-radius: 1rem;
-    overflow: hidden;
+    overflow: clip;
 }
 
-.household-menu-item {
-    border: 1px solid rgba(38, 33, 42, 0.06);
-    background-color: #faf7f8;
+.household-tabs :deep(.el-tabs__header) {
+    flex: none;
 }
 
-.household-menu-item:hover,
+.household-tabs.has-action :deep(.el-tabs__header) {
+    padding-right: 46px;
+}
+
+.household-tabs :deep(#tab-lists),
+.panel-add[data-tab="lists"] {
+    --tab-accent: var(--shopping-accent);
+}
+
+.household-tabs :deep(#tab-todos),
+.panel-add[data-tab="todos"] {
+    --tab-accent: var(--todo-accent);
+}
+
+.household-tabs :deep(#tab-members),
+.panel-add[data-tab="members"] {
+    --tab-accent: var(--member-accent);
+}
+
+.household-tabs :deep(.el-tabs__header .el-tabs__item) {
+    height: 46px;
+    color: var(--tab-accent);
+    background: color-mix(in srgb, var(--tab-accent) 2%, white);
+}
+
+.household-tabs :deep(.el-tabs__header .el-tabs__item:hover) {
+    color: var(--tab-accent);
+    background: color-mix(in srgb, var(--tab-accent) 6%, white);
+}
+
+.household-tabs :deep(.el-tabs__header .el-tabs__item.is-active) {
+    color: var(--tab-accent);
+    background: color-mix(in srgb, var(--tab-accent) 9%, white);
+    box-shadow: inset 0 -2px var(--tab-accent);
+    font-weight: 700;
+}
+
+.household-management > .panel-add {
+    grid-area: 1 / 1;
+    place-self: start end;
+    position: relative;
+    z-index: 5;
+    margin: 2px 2px 0 0;
+}
+
+@media (min-width: 768px) {
+    .mobile-household {
+        display: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .household-panels {
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .household-layout, .household-panels {
+        gap: 10px;
+    }
+
+    .households-page, .household-layout .g-panel {
+        padding: 10px;
+    }
+
+    .household-panels .mb-4 {
+        margin-bottom: 8px;
+    }
+
+    .list-card :deep(.el-card__body) {
+        padding: 6px 10px;
+    }
+
+    .list-card :deep(.el-dropdown .el-button) {
+        width: 44px;
+        height: 44px;
+    }
+
+    .household-tabs :deep(.el-tab-pane) {
+        padding: 8px;
+    }
+
+    .household-heading {
+        margin-top: -5px;
+        margin-right: -5px;
+    }
+
+    .household-list {
+        display: none;
+    }
+}
+
+@media (max-height: 700px) {
+    .household-layout .g-page-sub {
+        display: none;
+    }
+
+    .households-page {
+        padding-block: 8px;
+    }
+
+    .household-layout .g-panel {
+        padding: 8px;
+    }
+
+    .household-panels .mb-4 {
+        margin-bottom: 4px;
+    }
+}
+
+@media (max-height: 500px) and (max-width: 767px) {
+    .household-panels {
+        gap: 6px;
+    }
+
+    .household-panels > section:first-child {
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .household-panels .household-heading {
+        margin: 0;
+    }
+
+    .household-heading h1 {
+        white-space: nowrap;
+    }
+
+    .household-panels h2 {
+        -webkit-line-clamp: 1;
+    }
+}
+
+@media (max-width: 900px) {
+    .household-tabs :deep(.el-tabs__header .el-tabs__item) {
+        padding-inline: 3px !important;
+        font-size: 12px;
+    }
+
+    .custom-tabs-label {
+        flex-direction: column;
+        line-height: 1.1;
+    }
+}
+
 .list-card:hover {
     background-color: #f4ebf0;
 }

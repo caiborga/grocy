@@ -1,5 +1,5 @@
 <template>
-	<div class="app-shell" :class="{ 'app-shell--authed': showNav }">
+	<div class="app-shell" :class="{ 'app-shell--authed': showNav, 'app-shell--panels': ['/households', '/lists'].includes(route.path) || route.path.startsWith('/lists/') }">
 		<header v-if="showNav" class="app-topbar">
 			<div class="app-topbar-inner">
 				<div class="topbar-left">
@@ -141,7 +141,8 @@
 					:style="{ left: x + '%', top: y + '%', animationDelay: -index * 1.7 + 's' }"
 				/>
 			</div>
-			<RouterView />
+			<!-- Keep pending writes, undo actions and filters scoped to their original list. -->
+			<RouterView :key="route.path.startsWith('/lists/') ? route.path : undefined" />
 		</main>
 
 		<nav
@@ -492,6 +493,36 @@ async function logout() {
 .activity-more:disabled { opacity: .6; cursor: wait; }
 .app-shell {
 	min-height: 100vh;
+}
+
+/* Reserve the actual header and navigation heights for the panels. */
+.app-shell--panels {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	grid-template-columns: minmax(0, 1fr);
+	height: 100dvh;
+	min-height: 0;
+}
+
+.app-shell--panels .app-main {
+	min-height: 0;
+	padding-bottom: 0;
+}
+
+.app-shell--panels .mobile-nav {
+	position: static;
+	margin: 0 1rem max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 400px) {
+    .app-shell--panels .mobile-nav {
+        margin-inline: 8px;
+    }
+
+    .app-shell--panels .mobile-link {
+        min-width: 0;
+        padding-inline: 2px;
+    }
 }
 
 .app-shell--authed {

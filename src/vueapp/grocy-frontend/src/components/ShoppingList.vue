@@ -65,7 +65,7 @@
 							<el-button
 								type="primary"
 								size="large"
-								circle
+								circle class="plus-button" aria-label="Hinzufügen"
 								@click="addItem"
 							>
 								<el-icon><Plus /></el-icon>

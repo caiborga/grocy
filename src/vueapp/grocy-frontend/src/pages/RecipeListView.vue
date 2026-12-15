@@ -130,7 +130,7 @@ async function openAddToListDialog() {
 	try {
 		const response = await householdService.getById(householdId.value);
 		lists.value = (response.data.lists ?? []).filter(
-			(list) => !list.archived
+			(list) => !list.archived && !list.todo
 		);
 
 		selectedListId.value =
