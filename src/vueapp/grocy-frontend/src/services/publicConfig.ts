@@ -2,6 +2,7 @@ import { ref } from "vue";
 import api from "./api";
 
 const registrationEnabled = ref(false);
+const directVerification = ref(false);
 let loaded = false;
 
 export async function loadPublicConfig() {
@@ -9,10 +10,11 @@ export async function loadPublicConfig() {
 		return;
 	}
 	try {
-		const res = await api.get<{ registrationEnabled: boolean }>(
+		const res = await api.get<{ registrationEnabled: boolean; directVerification: boolean }>(
 			"/public/config"
 		);
 		registrationEnabled.value = res.data.registrationEnabled === true;
+		directVerification.value = res.data.directVerification === true;
 	} catch {
 		registrationEnabled.value = false;
 	} finally {
@@ -21,5 +23,5 @@ export async function loadPublicConfig() {
 }
 
 export function usePublicConfig() {
-	return { registrationEnabled, loadPublicConfig };
+	return { directVerification, registrationEnabled, loadPublicConfig };
 }

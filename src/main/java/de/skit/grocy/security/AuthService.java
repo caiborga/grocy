@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import de.skit.grocy.mail.MailProperties;
 import de.skit.grocy.mail.MailService;
 import de.skit.grocy.security.dto.ForgotPasswordRequest;
 import de.skit.grocy.security.dto.RegisterRequest;
@@ -44,6 +46,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthSessionService authSessionService;
     private final String frontendUrl;
+    private final boolean directVerification;
     private final boolean registrationEnabled;
     private final String dummyPasswordHash;
 
@@ -52,6 +55,8 @@ public class AuthService {
             UserRepository userRepository,
             AuthTokenService tokenService,
             MailService mailService,
+            MailProperties mailProperties,
+            Environment environment,
             PasswordEncoder passwordEncoder,
             AuthSessionService authSessionService,
             @Value("${app.frontend-url}") String frontendUrl,
@@ -60,11 +65,18 @@ public class AuthService {
         this.userRepository = userRepository;
         this.tokenService = tokenService;
         this.mailService = mailService;
+        String[] profiles = environment.getActiveProfiles();
+        this.directVerification = profiles.length == 1 && "local".equals(profiles[0])
+                && !mailProperties.isEnabled();
         this.passwordEncoder = passwordEncoder;
         this.authSessionService = authSessionService;
         this.frontendUrl = frontendUrl;
         this.registrationEnabled = registrationEnabled;
         this.dummyPasswordHash = passwordEncoder.encode("grocy-dummy-not-a-real-password");
+    }
+
+    public boolean isDirectVerificationEnabled() {
+        return directVerification;
     }
 
     public boolean isRegistrationEnabled() {
@@ -83,13 +95,16 @@ public class AuthService {
 
         if (existing.isPresent()) {
             passwordEncoder.matches(request.password(), dummyPasswordHash);
-            return new RegisterResponse(GENERIC_REGISTER_MESSAGE, email);
+            if (directVerification && existing.get().isEmailVerified()) {
+                return RegisterResponse.verified(email);
+            }
+            return new RegisterResponse(GENERIC_REGISTER_MESSAGE, email, null);
         }
 
         UserEntity user = userService.createUserEntity(
                 new UserCreate(request.displayName(), email, request.password()));
-        sendVerificationMail(user);
-        return new RegisterResponse(GENERIC_REGISTER_MESSAGE, email);
+        String link = sendVerificationMail(user);
+        return new RegisterResponse(GENERIC_REGISTER_MESSAGE, email, link);
     }
 
     @Transactional
@@ -131,11 +146,16 @@ public class AuthService {
     }
 
     @Transactional
-    public void resendVerification(ForgotPasswordRequest request) {
-        userRepository.findByEmail(normalizeEmail(request.email()))
-                .filter(user -> user.getDeletedAt() == null)
-                .filter(user -> !user.isEmailVerified())
-                .ifPresent(this::sendVerificationMail);
+    public RegisterResponse resendVerification(ForgotPasswordRequest request) {
+        Optional<UserEntity> account = userRepository.findByEmail(normalizeEmail(request.email()))
+                .filter(user -> user.getDeletedAt() == null);
+        if (directVerification && account.filter(UserEntity::isEmailVerified).isPresent()) {
+            return RegisterResponse.verified(null);
+        }
+        String link = account.filter(user -> !user.isEmailVerified())
+                .map(this::sendVerificationMail)
+                .orElse(null);
+        return new RegisterResponse("Falls der Account existiert, wurde eine E-Mail versendet.", null, link);
     }
 
     @Transactional
@@ -165,9 +185,15 @@ public class AuthService {
         authSessionService.revokeByJti(jti);
     }
 
-    private void sendVerificationMail(UserEntity user) {
+    private String sendVerificationMail(UserEntity user) {
         String token = tokenService.createToken(user, AuthTokenType.EMAIL_VERIFICATION, EMAIL_VERIFICATION_TTL);
+        if (directVerification) {
+            // Stay on the current frontend origin, including the Vite development port.
+            return UriComponentsBuilder.fromPath("/verify-email").queryParam("token", token)
+                    .build().encode().toUriString();
+        }
         mailService.sendVerificationMail(user.getEmail(), buildLink("/verify-email", token));
+        return null;
     }
 
     private String buildLink(String path, String token) {

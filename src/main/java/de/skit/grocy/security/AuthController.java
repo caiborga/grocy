@@ -87,9 +87,8 @@ public class AuthController {
     }
 
     @PostMapping("/resend-verification")
-    public ResponseEntity<AuthMessageResponse> resendVerification(@Valid @RequestBody ForgotPasswordRequest request) {
-        authService.resendVerification(request);
-        return ResponseEntity.ok(new AuthMessageResponse("Falls der Account existiert, wurde eine E-Mail versendet."));
+    public ResponseEntity<RegisterResponse> resendVerification(@Valid @RequestBody ForgotPasswordRequest request) {
+        return ResponseEntity.ok(authService.resendVerification(request));
     }
 
     @PostMapping("/forgot-password")

@@ -62,6 +62,11 @@ skip both npm steps with `.\mvnw.cmd "-Dspring-boot.run.profiles=local" "-Dexec.
 This serves the last frontend build on port 8081. Use port 5173 for live Vue changes.
 Run only one backend at a time. Regular Maven builds without the local run property use `npm ci`.
 
+With only the `local` profile active and `APP_MAIL_ENABLED=false`, the registration
+page offers **E-Mail direkt bestätigen** after sign-up. Use the resend button to
+generate a fresh link for an unverified account. Keep this profile on a private
+development instance because anyone who knows the address can request the link.
+
 ### Run Frontend
 
 ```bash

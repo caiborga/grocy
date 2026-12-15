@@ -7,4 +7,6 @@ export type RegisterRequest = {
 export type RegisterResponse = {
 	email: string;
 	message: string;
+	devVerificationLink?: string;
+	alreadyVerified?: boolean;
 };

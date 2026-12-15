@@ -20,6 +20,7 @@ public class PublicConfigController {
 
     @GetMapping("/config")
     public Map<String, Boolean> config() {
-        return Map.of("registrationEnabled", authService.isRegistrationEnabled());
+        return Map.of("registrationEnabled", authService.isRegistrationEnabled(),
+                "directVerification", authService.isDirectVerificationEnabled());
     }
 }

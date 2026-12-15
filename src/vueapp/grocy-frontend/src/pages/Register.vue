@@ -27,12 +27,21 @@
 			<el-form-item label="E-Mail" prop="email">
 				<el-input
 					v-model="form.email"
+					@input="existingEmail = ''"
 					placeholder="max@mueller.de"
 					autocomplete="email"
 				/>
 			</el-form-item>
 
-			<el-form-item label="Passwort" prop="password">
+			<div v-if="existingEmail" role="status" class="mb-5 rounded-xl bg-primary-soft p-4 text-sm text-ink">
+				<strong class="break-all">{{ existingEmail }} ist bereits registriert.</strong>
+				<p class="mt-2">
+					Das bisherige Passwort gilt weiterhin. Melde dich damit an oder
+					verwende für ein neues Konto eine andere E-Mail-Adresse.
+				</p>
+			</div>
+
+			<el-form-item v-if="!existingEmail" label="Passwort" prop="password">
 				<el-input
 					v-model="form.password"
 					type="password"
@@ -41,7 +50,7 @@
 				/>
 			</el-form-item>
 
-			<el-form-item label="Passwort wiederholen" prop="passwordRepeat">
+			<el-form-item v-if="!existingEmail" label="Passwort wiederholen" prop="passwordRepeat">
 				<el-input
 					v-model="form.passwordRepeat"
 					type="password"
@@ -50,6 +59,7 @@
 			</el-form-item>
 
 			<el-button
+				v-if="!existingEmail"
 				type="primary"
 				class="w-full"
 				round
@@ -62,7 +72,7 @@
 		</el-form>
 
 		<div class="mt-6 text-center text-sm">
-			<span class="text-muted">Bereits registriert?</span>
+			<span v-if="!existingEmail" class="text-muted">Bereits registriert?</span>
 			<router-link
 				:to="{
 					path: '/login',
@@ -97,6 +107,7 @@ const userStore = useUserStore();
 
 const formRef = ref(null);
 const loading = ref(false);
+const existingEmail = ref("");
 
 const form = ref({
 	name: "",
@@ -154,16 +165,21 @@ function submit() {
 		const loader = ElLoading.service({ lock: true, text: "Account wird erstellt…" });
 
 		try {
-			await userStore.register({
+			const response = await userStore.register({
 				displayName: form.value.name,
 				email: form.value.email,
 				password: form.value.password
 			});
 
-			ElMessage.success("Account erstellt");
+			if (response.alreadyVerified) {
+				existingEmail.value = response.email;
+				form.value.password = "";
+				form.value.passwordRepeat = "";
+				return;
+			}
 			router.push({
 				path: "/check-email",
-				query: { email: form.value.email }
+				query: { email: response.email }
 			});
 		} catch (e) {
 			console.error(e);
