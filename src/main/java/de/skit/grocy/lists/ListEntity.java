@@ -3,6 +3,8 @@ package de.skit.grocy.lists;
 import jakarta.persistence.*;
 import java.time.OffsetDateTime;
 import java.util.UUID;
+import java.util.Map;
+import java.util.HashMap;
 
 import de.skit.grocy.households.HouseholdEntity;
 import de.skit.grocy.user.UserEntity;
@@ -20,6 +22,20 @@ public class ListEntity {
 
     @Column(nullable = false)
     private String title;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean todo;
+
+    @ElementCollection
+    @CollectionTable(name = "todo_groups", joinColumns = @JoinColumn(name = "list_id"))
+    @MapKeyColumn(name = "group_name", length = 80)
+    @Column(name = "note", nullable = false, length = 2000)
+    private Map<String, String> groupNotes = new HashMap<>();
+
+    public Map<String, String> getGroupNotes() { return groupNotes; }
+
+    public boolean isTodo() { return todo; }
+    public void setTodo(boolean todo) { this.todo = todo; }
 
     @Column(nullable = false)
     private boolean archived = false;

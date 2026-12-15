@@ -18,6 +18,8 @@ import de.skit.grocy.households.HouseholdRepository;
 import de.skit.grocy.lists.dto.ListCreate;
 import de.skit.grocy.lists.dto.ListResponse;
 import de.skit.grocy.lists.dto.ListUpdate;
+import de.skit.grocy.lists.dto.TodoGroupUpdate;
+import java.util.Map;
 import de.skit.grocy.security.UserPrincipal;
 import de.skit.grocy.user.UserRepository;
 
@@ -65,6 +67,12 @@ class ListController {
             @RequestBody ListUpdate dto,
             @AuthenticationPrincipal UserPrincipal principal) {
         return service.update(id, dto, principal);
+    }
+
+    @PatchMapping("/lists/{id}/todo-groups")
+    public Map<String, String> updateGroup(@PathVariable UUID id, @RequestBody TodoGroupUpdate update,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return service.updateGroup(id, update, principal);
     }
 
     @DeleteMapping("/lists/{id}")

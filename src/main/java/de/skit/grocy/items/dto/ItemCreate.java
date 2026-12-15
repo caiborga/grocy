@@ -9,5 +9,6 @@ public record ItemCreate(
         String unitText,
         String brand,
         UUID categoryId,
-        String notes) {
+        String notes,
+        TodoDetails todo) {
 }

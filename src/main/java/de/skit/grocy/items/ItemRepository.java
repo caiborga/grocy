@@ -17,6 +17,8 @@ import java.time.OffsetDateTime;
 
 public interface ItemRepository extends JpaRepository<ItemEntity, UUID> {
 
+    List<ItemEntity> findByListAndGroupName(ListEntity list, String groupName);
+
     List<ItemEntity> findByList(ListEntity list, Sort sort);
 
     List<ItemEntity> findByListAndChecked(ListEntity list, boolean checked, Sort sort);
@@ -38,6 +40,7 @@ public interface ItemRepository extends JpaRepository<ItemEntity, UUID> {
     @Query("""
         delete from ItemEntity i
         where i.checked = true
+          and i.list.id in (select l.id from ListEntity l where l.todo = false)
           and i.checkedAt < :cutoff
     """)
     int deleteCheckedItemsOlderThan(

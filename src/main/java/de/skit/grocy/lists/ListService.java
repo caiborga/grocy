@@ -19,6 +19,8 @@ import de.skit.grocy.items.ItemRepository;
 import de.skit.grocy.lists.dto.ListCreate;
 import de.skit.grocy.lists.dto.ListResponse;
 import de.skit.grocy.lists.dto.ListUpdate;
+import de.skit.grocy.lists.dto.TodoGroupUpdate;
+import java.util.Map;
 import de.skit.grocy.lists.dto.Stats;
 import de.skit.grocy.lists.mapper.ListMapper;
 import de.skit.grocy.security.HouseholdAuthorizationService;
@@ -72,8 +74,7 @@ public class ListService {
             unsetDefaultList(household.getId());
         }
 
-        ListEntity entity = new ListEntity();
-        entity.setTitle(dto.title());
+        ListEntity entity = mapper.toEntity(dto);
         entity.setHousehold(household);
         entity.setCreatedBy(creator);
         entity.setDefault(dto.isDefault());
@@ -116,11 +117,38 @@ public class ListService {
         long checked = itemRepository.countByListAndChecked(list, true);
 
         return new ListResponse(
-                list.getId(),
+                list.getId(), list.getHousehold().getId(),
                 list.getTitle(),
                 list.isArchived(),
                 new Stats((int) total, (int) checked),
-                list.isDefault());
+                list.isDefault(), list.isTodo(), Map.copyOf(list.getGroupNotes()));
+    }
+
+    @Transactional
+    public Map<String, String> updateGroup(UUID id, TodoGroupUpdate update, UserPrincipal principal) {
+        ListEntity list = listRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Liste nicht gefunden"));
+        householdAuth.require(list.getHousehold().getId(), principal.getUser(), Permission.LIST_EDIT);
+        if (!list.isTodo()) throw new IllegalArgumentException("Keine To-do-Liste");
+
+        String name = update.name();
+        Map<String, String> notes = list.getGroupNotes();
+        if (update.remove() || !update.itemIds().isEmpty()) {
+            householdAuth.require(list.getHousehold().getId(), principal.getUser(), Permission.ITEM_RENAME);
+        }
+        if (update.remove()) {
+            itemRepository.findByListAndGroupName(list, name).forEach(item -> item.setGroupName(null));
+            notes.remove(name);
+        } else {
+            if (update.note() != null) notes.put(name, update.note().strip());
+            for (UUID itemId : update.itemIds()) {
+                var item = itemRepository.findByIdAndList(itemId, list)
+                        .orElseThrow(() -> new NotFoundException("Aufgabe nicht gefunden"));
+                item.setGroupName(name.isEmpty() ? null : name);
+            }
+        }
+        publisher.publishEvent(new ListChanged(id));
+        return Map.copyOf(notes);
     }
 
     @Transactional
@@ -155,13 +183,13 @@ public class ListService {
         long checked = itemRepository.countByListAndChecked(list, true);
 
         return new ListResponse(
-                list.getId(),
+                list.getId(), list.getHousehold().getId(),
                 list.getTitle(),
                 list.isArchived(),
                 new Stats(
                         (int) total,
                         (int) checked),
-                list.isDefault());
+                list.isDefault(), list.isTodo(), Map.copyOf(list.getGroupNotes()));
     }
 
     @Transactional(readOnly = true)
@@ -204,11 +232,11 @@ public class ListService {
         long checked = itemRepository.countByListAndChecked(list, true);
 
         return new ListResponse(
-                list.getId(),
+                list.getId(), list.getHousehold().getId(),
                 list.getTitle(),
                 list.isArchived(),
                 new Stats((int) total, (int) checked),
-                list.isDefault());
+                list.isDefault(), list.isTodo(), Map.copyOf(list.getGroupNotes()));
     }
 
     private void unsetDefaultList(UUID householdId) {

@@ -65,6 +65,7 @@ public class ItemService {
         item.setUnitText(normalizeText(dto.unitText()));
         item.setBrand(normalizeText(dto.brand()));
         item.setNotes(dto.notes());
+        if (list.isTodo() && dto.todo() != null) item.setTodo(dto.todo());
 
         repository.save(item);
 
@@ -223,6 +224,7 @@ public class ItemService {
             item.setQuantity(body.quantity());
             item.setUnitText(normalizeText(body.unitText()));
             item.setBrand(normalizeText(body.brand()));
+            if (list.isTodo() && body.todo() != null) item.setTodo(body.todo());
             titleChanged = true;
         }
 
@@ -261,7 +263,7 @@ public class ItemService {
                 entity.getCategoryId(), entity.isChecked(), entity.getNotes(),
                 entity.getSortIndex(), entity.getVersion(), entity.getCreatedBy().getId(),
                 entity.getCreatedAt(), entity.getUpdatedAt(), entity.getSourceRecipeId(),
-                entity.getSourceRecipeTitle());
+                entity.getSourceRecipeTitle(), entity.getTodo());
     }
 
     private String normalizeText(String value) {

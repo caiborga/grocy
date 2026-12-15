@@ -5,5 +5,6 @@ public record ItemPatch(
         Boolean checked,
         Double quantity,
         String unitText,
-        String brand) {
+        String brand,
+        TodoDetails todo) {
 }

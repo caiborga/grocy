@@ -1,6 +1,8 @@
 package de.skit.grocy.items;
 
 import jakarta.persistence.*;
+import de.skit.grocy.items.dto.TodoDetails;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -33,6 +35,23 @@ public class ItemEntity {
     private String brand;
     private UUID categoryId;
     private String notes;
+
+    @Enumerated(EnumType.STRING)
+    private TodoDetails.Priority priority;
+    private String groupName;
+    private LocalDateTime dueAt;
+
+    public void setGroupName(String name) { groupName = name; }
+
+    public void setTodo(TodoDetails details) {
+        priority = details.priority();
+        groupName = details.groupName();
+        dueAt = details.dueAt();
+    }
+
+    public TodoDetails getTodo() {
+        return list.isTodo() ? new TodoDetails(priority, groupName, dueAt) : null;
+    }
     private UUID sourceRecipeId;
     private String sourceRecipeTitle;
 

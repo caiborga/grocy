@@ -172,7 +172,7 @@ public class RecipeService {
         ListEntity list = listRepository.findById(dto.listId())
                 .orElseThrow(() -> new EntityNotFoundException("List not found"));
 
-        if (!list.getHousehold().getId().equals(householdId)) {
+        if (list.isTodo() || !list.getHousehold().getId().equals(householdId)) {
             throw new EntityNotFoundException("List not found");
         }
 

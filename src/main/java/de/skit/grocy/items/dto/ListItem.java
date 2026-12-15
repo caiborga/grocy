@@ -20,5 +20,5 @@ public record ListItem(
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt,
         UUID sourceRecipeId,
-        String sourceRecipeTitle
-) {}
+        String sourceRecipeTitle,
+        TodoDetails todo) {}
