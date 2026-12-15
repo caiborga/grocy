@@ -1,5 +1,5 @@
 <template>
-	<div class="app-shell" :class="{ 'app-shell--authed': showNav, 'app-shell--panels': ['/households', '/lists'].includes(route.path) || route.path.startsWith('/lists/') }">
+	<div class="app-shell" :class="{ 'app-shell--authed': showNav, 'app-shell--panels': ['/households', '/lists', '/recipes'].includes(route.path) || route.path.startsWith('/lists/') }">
 		<header v-if="showNav" class="app-topbar">
 			<div class="app-topbar-inner">
 				<div class="topbar-left">

@@ -220,41 +220,17 @@ onMounted(loadRecipes);
 </script>
 
 <template>
-	<div class="g-page">
-		<div class="g-page-inner space-y-4">
-			<header class="g-panel">
-				<div class="grid grid-cols-[1fr_auto] items-center gap-3">
-					<div>
-						<h1 class="g-page-title">Rezepte</h1>
-						<p class="g-page-sub">
-							Rezept wählen und Zutaten direkt einkaufen
-						</p>
-					</div>
-
-					<el-button
-						v-if="can(PERM.RECIPE_EDIT)"
-						type="primary"
-						circle
-						size="large"
-						title="Neues Rezept"
-						@click="router.push('/recipes/new')"
-					>
-						<el-icon>
-							<Plus />
-						</el-icon>
-					</el-button>
-				</div>
-			</header>
-
-			<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+	<div class="g-page recipes-page">
+		<div class="g-page-inner recipe-layout">
+			<div class="recipe-panels grid grid-cols-1 gap-4 md:grid-cols-3">
 				<section class="g-panel md:col-span-1">
-					<div class="mb-3 flex items-center justify-between gap-3">
-						<h2 class="font-display text-lg font-bold text-ink">
-							Deine Rezepte
-						</h2>
-						<span class="g-chip g-chip-success">
-							{{ filteredRecipes.length }}
-						</span>
+					<div class="recipe-heading flex items-center gap-1 mb-3">
+						<h1 class="mr-auto font-display text-xl font-bold leading-snug text-ink">Rezepte</h1>
+						<span class="g-chip g-chip-success">{{ filteredRecipes.length }}</span>
+						<button v-if="can(PERM.RECIPE_EDIT)" type="button" class="panel-add"
+							title="Neues Rezept" aria-label="Neues Rezept" @click="router.push('/recipes/new')">
+							<el-icon :size="18"><Plus /></el-icon>
+						</button>
 					</div>
 
 					<el-input
@@ -265,7 +241,7 @@ onMounted(loadRecipes);
 						placeholder="Rezepte suchen…"
 					/>
 
-					<div v-loading="loading">
+					<div class="recipe-scroll" v-loading="loading">
 						<div v-if="!loading && loadError" class="g-empty">
 							<div class="g-empty-title">Laden fehlgeschlagen</div>
 							<div class="g-empty-text">{{ loadError }}</div>
@@ -286,7 +262,7 @@ onMounted(loadRecipes);
 						>
 							<div class="g-empty-title">Keine Rezepte</div>
 							<div class="g-empty-text">
-								Erstelle oben rechts dein erstes Rezept.
+								{{ search.trim() ? 'Versuche einen anderen Suchbegriff.' : 'Erstelle über das Plus dein erstes Rezept.' }}
 							</div>
 						</div>
 
@@ -318,8 +294,8 @@ onMounted(loadRecipes);
 				</section>
 
 				<section class="g-panel md:col-span-2">
-					<div v-if="!selectedRecipe" class="g-empty">
-						<div class="g-empty-title">Wähle links ein Rezept</div>
+					<div v-if="!selectedRecipe" class="g-empty recipe-scroll">
+						<div class="g-empty-title">Wähle ein Rezept</div>
 						<div class="g-empty-text">
 							Danach kannst du die Zutaten zur Einkaufsliste
 							hinzufügen.
@@ -328,7 +304,7 @@ onMounted(loadRecipes);
 
 					<template v-else>
 						<div
-							class="mb-4 grid grid-cols-[1fr_auto] items-start gap-3"
+							class="recipe-heading mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"
 						>
 							<div class="min-w-0">
 								<h2
@@ -336,12 +312,6 @@ onMounted(loadRecipes);
 								>
 									{{ selectedName }}
 								</h2>
-								<p class="mt-2 text-sm leading-relaxed text-muted">
-									{{
-										selectedRecipe.description ||
-										"Keine Beschreibung vorhanden."
-									}}
-								</p>
 							</div>
 
 							<div class="flex items-center justify-end">
@@ -371,20 +341,12 @@ onMounted(loadRecipes);
 							</div>
 						</div>
 
-						<div class="cta-bar mb-4">
-							<div>
-								<p class="cta-title">Zutaten einkaufen</p>
-								<p class="cta-sub">
-									{{ selectedIngredients.length }} Zutaten für
-									{{ selectedRecipe.baseServings }} Personen
-									vorbereitet.
-								</p>
-							</div>
+						<div class="cta-bar">
+							<span class="text-sm text-muted">{{ selectedRecipe.baseServings }} Personen</span>
 							<el-button
 								type="primary"
-								size="large"
 								round
-								class="cta-button"
+								class="shrink-0"
 								:disabled="selectedIngredients.length === 0"
 								@click="openAddToListDialog"
 							>
@@ -421,9 +383,10 @@ onMounted(loadRecipes);
 							</button>
 						</div>
 
+						<div class="recipe-scroll" :key="selectedRecipe.id + contentTab">
+						<p v-if="selectedRecipe.description" class="mb-3 text-sm text-muted">{{ selectedRecipe.description }}</p>
 						<div
 							v-if="contentTab === 'ingredients'"
-							class="mt-4"
 						>
 							<div
 								v-if="selectedIngredients.length === 0"
@@ -458,7 +421,7 @@ onMounted(loadRecipes);
 							</ul>
 						</div>
 
-						<div v-else class="mt-4">
+						<div v-else>
 							<div
 								v-if="selectedSteps.length === 0"
 								class="g-empty"
@@ -483,6 +446,7 @@ onMounted(loadRecipes);
 								</li>
 							</ol>
 						</div>
+					</div>
 					</template>
 				</section>
 			</div>
@@ -597,38 +561,35 @@ onMounted(loadRecipes);
 	color: #675e69;
 }
 
+.recipes-page, .recipe-layout, .recipe-panels {
+	height: 100%;
+	min-height: 0;
+}
+.recipe-panels { grid-template-rows: minmax(0, 1fr); }
+.recipe-panels > section {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	min-width: 0;
+}
+.recipe-panels > section > * { flex-shrink: 0; }
+.recipe-panels > section > .recipe-scroll {
+	flex: 1 1 0;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	overflow-wrap: anywhere;
+	padding: 2px;
+}
 .cta-bar {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 16px;
-	padding: 16px 18px;
-	border-radius: 1rem;
-	border: 1px solid #dac8d3;
-	background: linear-gradient(135deg, #f4ebf0, #e9dce4);
+	gap: 4px;
+	margin-bottom: 12px;
 }
-
-.cta-title {
-	margin: 0;
-	font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
-	font-size: 1.05rem;
-	font-weight: 700;
-	color: #43273a;
-}
-
-.cta-sub {
-	margin: 4px 0 0;
-	font-size: 0.85rem;
-	color: #583149;
-}
-
-.cta-button {
-	min-width: 200px;
-	box-shadow: 0 8px 20px rgba(112, 70, 96, 0.25);
-}
-
 .segmented {
+	margin-bottom: 10px;
 	display: grid;
 	grid-template-columns: 1fr 1fr;
 	gap: 4px;
@@ -684,5 +645,20 @@ onMounted(loadRecipes);
 	font-weight: 600;
 	color: #574e58;
 	white-space: nowrap;
+}
+@media (max-width: 767px) {
+	.recipes-page { padding: 8px; }
+	.recipe-panels { grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
+	.recipe-panels > section { padding: 8px 12px; }
+	.recipe-heading, .cta-bar, .segmented, .recipe-panels .mb-3 { margin-bottom: 6px; }
+	.recipe-item { padding: 5px 10px; gap: 0; }
+	.recipe-list { gap: 4px; }
+	.segment { font-size: 0.8rem; padding: 6px 2px; }
+}
+@media (max-height: 540px) {
+	.recipe-panels { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+	.recipe-panels > section { grid-column: auto; }
+	.recipe-panels > section > .recipe-scroll { min-height: 48px; }
+	.recipe-panels > section { overflow-y: auto; }
 }
 </style>

@@ -421,7 +421,7 @@ onMounted(loadRecipe);
 					<el-button
 						:icon="Plus"
 						round
-						class="w-full sm:w-auto"
+						class="plus-label w-full sm:w-auto"
 						@click="addIngredient"
 					>
 						Zutat hinzufügen
@@ -468,7 +468,7 @@ onMounted(loadRecipe);
 					<el-button
 						:icon="Plus"
 						round
-						class="w-full sm:w-auto"
+						class="plus-label w-full sm:w-auto"
 						@click="addStep"
 					>
 						Schritt hinzufügen
