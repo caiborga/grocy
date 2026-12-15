@@ -21,6 +21,7 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
                 user.magicCursorTrail = coalesce(:cursorTrail, user.magicCursorTrail),
                 user.magicCheckFairy = coalesce(:checkFairy, user.magicCheckFairy),
                 user.magicCheckDust = coalesce(:checkDust, user.magicCheckDust),
+                user.magicBackgroundIntensity = coalesce(:intensity, user.magicBackgroundIntensity),
                 user.magicBackground = coalesce(:background, user.magicBackground),
                 user.updatedAt = :updatedAt
             where user.id = :userId and user.deletedAt is null
@@ -28,7 +29,7 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
     int updateMagicMode(@Param("userId") UUID userId, @Param("enabled") Boolean enabled,
             @Param("cursorTrail") Boolean cursorTrail, @Param("checkFairy") Boolean checkFairy,
             @Param("checkDust") Boolean checkDust, @Param("background") Boolean background,
-            @Param("updatedAt") OffsetDateTime updatedAt);
+            @Param("intensity") Integer intensity, @Param("updatedAt") OffsetDateTime updatedAt);
 
     long countByDeletedAtIsNull();
 

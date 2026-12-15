@@ -83,11 +83,15 @@
 					</div>
 
 					<div v-if="me?.name" class="user-block" :title="me?.email">
-						<RouterLink to="/settings" class="user-name">{{ me.name }}</RouterLink>
+						<span class="user-name">{{ me.name }}</span>
 					</div>
 
-					<RouterLink
-						v-if="me?.platformAdmin"
+					<RouterLink to="/settings" class="activity-btn" aria-label="Einstellungen" title="Einstellungen">
+                        <el-icon :size="19"><Setting /></el-icon>
+                    </RouterLink>
+
+                    <RouterLink
+                        v-if="me?.platformAdmin"
 						to="/admin/stats"
 						class="nav-pill"
 					>
@@ -124,6 +128,7 @@
 
 		<main
 			class="app-main"
+            :style="{ '--magic-opacity': (userStore.backgroundPreview ?? me?.magicBackgroundIntensity ?? 100) / 100 }"
 			:class="{
 				'app-main--nav': showNav,
 				'app-main--magic': showMagicBackground
@@ -150,6 +155,7 @@
 					:key="item.to"
 					:to="item.to"
 					class="mobile-link"
+                    :aria-label="item.to === '/settings' ? 'Einstellungen' : item.label"
 					:class="{ 'mobile-link--active': isActive(item.to) }"
 				>
 					<el-icon :size="22">
@@ -335,15 +341,14 @@ const backgroundStars = [[3, 21], [13, 36], [7, 57], [4, 76], [88, 23], [96, 40]
 const navItems = [
 	{ label: "Liste", to: "/lists" },
 	{ label: "Haushalte", to: "/households" },
-	{ label: "Rezepte", to: "/recipes" },
-	{ label: "Konto", to: "/settings" }
+	{ label: "Rezepte", to: "/recipes" }
 ];
 
 const navItemsMobile = [
 	{ label: "Liste", to: "/lists", icon: "List" },
 	{ label: "Haushalte", to: "/households", icon: "House" },
 	{ label: "Rezepte", to: "/recipes", icon: "Dish" },
-	{ label: "Konto", to: "/settings", icon: "User" }
+	{ label: "Konto", to: "/settings", icon: "Setting" }
 ];
 
 const roleLabel = computed(() => {
@@ -657,9 +662,7 @@ async function logout() {
 	text-decoration: none;
 }
 
-.user-name:hover {
-	color: #583149;
-}
+.activity-btn.router-link-active { color: var(--g-primary); background: var(--g-primary-soft); }
 
 .desktop-nav {
 	display: none;
@@ -769,6 +772,7 @@ async function logout() {
 
 .app-main--magic::before,
 .magic-background-stars {
+    opacity: var(--magic-opacity);
 	position: fixed;
 	inset: 0;
 	z-index: -1;

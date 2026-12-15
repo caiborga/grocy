@@ -26,6 +26,7 @@ export const useUserStore = defineStore("user", () => {
 	);
 
 	const role = computed(() => me.value?.role ?? null);
+	const backgroundPreview = ref<number | null>(null);
 	const disablingMagicModeFor = ref<string | null>(null);
 	const magicModeEnabled = computed(
 		() => me.value?.magicMode === true && hasMagicEffects(me.value)
@@ -116,6 +117,7 @@ export const useUserStore = defineStore("user", () => {
 		isAuthenticated,
 		activeHouseholdId,
 		role,
+		backgroundPreview,
 		magicModeEnabled,
 		loadMe,
 		login,

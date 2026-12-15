@@ -95,6 +95,7 @@ public class AccountService {
                 Map.entry("magicCursorTrail", user.isMagicCursorTrail()),
                 Map.entry("magicCheckFairy", user.isMagicCheckFairy()),
                 Map.entry("magicCheckDust", user.isMagicCheckDust()),
+                Map.entry("magicBackgroundIntensity", user.getMagicBackgroundIntensity()),
                 Map.entry("magicBackground", user.isMagicBackground())));
 
         List<Map<String, Object>> households = new ArrayList<>();

@@ -18,5 +18,6 @@ public record MeResponse(
         boolean magicCursorTrail,
         boolean magicCheckFairy,
         boolean magicCheckDust,
-        boolean magicBackground
+        boolean magicBackground,
+        int magicBackgroundIntensity
 ) {}

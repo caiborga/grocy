@@ -6,6 +6,7 @@ export interface MagicSettings {
 	magicCheckFairy: boolean;
 	magicCheckDust: boolean;
 	magicBackground: boolean;
+	magicBackgroundIntensity: number;
 }
 
 export interface Me extends MagicSettings {

@@ -73,6 +73,13 @@ public class UserEntity {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean magicBackground;
 
+    @Column(nullable = false, columnDefinition = "integer default 100")
+    private int magicBackgroundIntensity = 100;
+
+    public int getMagicBackgroundIntensity() {
+        return magicBackgroundIntensity;
+    }
+
     public UserEntity() {
     }
 

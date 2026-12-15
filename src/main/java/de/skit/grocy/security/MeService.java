@@ -54,7 +54,7 @@ public class MeService {
                 user.isMagicCursorTrail(),
                 user.isMagicCheckFairy(),
                 user.isMagicCheckDust(),
-                user.isMagicBackground()
+                user.isMagicBackground(), user.getMagicBackgroundIntensity()
             );
     }
 
@@ -64,14 +64,14 @@ public class MeService {
         OffsetDateTime updatedAt = OffsetDateTime.now();
         if (userRepository.updateMagicMode(userId, request.enabled(),
                 request.magicCursorTrail(), request.magicCheckFairy(), request.magicCheckDust(),
-                request.magicBackground(), updatedAt) == 0) {
+                request.magicBackground(), request.magicBackgroundIntensity(), updatedAt) == 0) {
             throw new NotFoundException("Nicht gefunden");
         }
 
         UserEntity user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("Nicht gefunden"));
         if (user.isMagicMode() && !user.hasMagicEffects()) {
             boolean turningOn = Boolean.TRUE.equals(request.enabled());
-            userRepository.updateMagicMode(userId, turningOn, null, null, turningOn ? true : null, null, updatedAt);
+            userRepository.updateMagicMode(userId, turningOn, null, null, turningOn ? true : null, null, null, updatedAt);
         }
     }
 

@@ -31,6 +31,7 @@
 					<label
 						v-for="effect in magicEffects"
 						:key="effect.key"
+                        v-show="effect.key !== 'magicCursorTrail' || hasMouse"
 						class="flex items-center justify-between gap-4 text-sm text-ink"
 					>
 						{{ effect.label }}
@@ -41,7 +42,14 @@
 							@change="saveMagicMode($event, effect.key, effect.defaultEnabled)"
 						/>
 					</label>
-				</fieldset>
+				    <label v-if="userStore.me.magicBackground" class="block text-sm">
+                        <span class="flex justify-between">Intensität <span>{{ intensity }} %</span></span>
+                        <input type="range" min="5" max="100" step="5" class="w-full accent-primary"
+                            aria-label="Intensität des magischen Hintergrunds" :value="intensity"
+                            @input="userStore.backgroundPreview = $event.target.valueAsNumber"
+                            @change="saveIntensity" />
+                    </label>
+                </fieldset>
 			</section>
 
 			<section class="g-panel">
@@ -78,7 +86,7 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, computed, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { userService } from "@/services/userService";
@@ -92,6 +100,28 @@ const exporting = ref(false);
 const deleting = ref(false);
 const savingMagicMode = ref(false);
 const showMagicPreview = ref(false);
+const mouseQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+const hasMouse = ref(mouseQuery.matches);
+function updateMouse() { hasMouse.value = mouseQuery.matches; }
+mouseQuery.addEventListener("change", updateMouse);
+onBeforeUnmount(() => {
+    mouseQuery.removeEventListener("change", updateMouse);
+    userStore.backgroundPreview = null;
+});
+
+const intensity = computed(() => userStore.backgroundPreview ?? userStore.me?.magicBackgroundIntensity ?? 100);
+async function saveIntensity(event) {
+    savingMagicMode.value = true;
+    try {
+        await userStore.setMagicMode({ magicBackgroundIntensity: event.target.valueAsNumber });
+    } catch {
+        ElMessage.error("Intensität konnte nicht gespeichert werden.");
+    } finally {
+        userStore.backgroundPreview = null;
+        savingMagicMode.value = false;
+    }
+}
+
 const magicEffects = [
 	{ key: "magicCursorTrail", label: "Feenstaubspur am Mauszeiger" },
 	{ key: "magicCheckFairy", label: "Feenflug beim Abhaken" },

@@ -185,7 +185,15 @@ class AuthAccountAdminHealthTest extends IntegrationTestBase {
             .andExpect(jsonPath("$.magicCursorTrail").value(true))
             .andExpect(jsonPath("$.magicCheckFairy").value(true))
             .andExpect(jsonPath("$.magicCheckDust").value(true))
-            .andExpect(jsonPath("$.magicBackground").value(false));
+            .andExpect(jsonPath("$.magicBackground").value(false))
+            .andExpect(jsonPath("$.magicBackgroundIntensity").value(100));
+        for (int intensity : new int[]{0, 101, 45}) {
+            mockMvc.perform(patch("/api/me/magic-mode")
+                    .header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"magicBackgroundIntensity\":" + intensity + "}"))
+                .andExpect(intensity == 45 ? status().isNoContent() : status().isBadRequest());
+        }
         mockMvc.perform(patch("/api/me/magic-mode")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -196,14 +204,16 @@ class AuthAccountAdminHealthTest extends IntegrationTestBase {
             .andExpect(jsonPath("$.magicCursorTrail").value(true))
             .andExpect(jsonPath("$.magicCheckFairy").value(false))
             .andExpect(jsonPath("$.magicCheckDust").value(true))
-            .andExpect(jsonPath("$.magicBackground").value(true));
+            .andExpect(jsonPath("$.magicBackground").value(true))
+            .andExpect(jsonPath("$.magicBackgroundIntensity").value(45));
         mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + otherToken))
             .andExpect(jsonPath("$.magicMode").value(false))
             .andExpect(jsonPath("$.magicCheckFairy").value(true))
             .andExpect(jsonPath("$.magicBackground").value(false));
         mockMvc.perform(get("/api/me/export").header("Authorization", "Bearer " + token))
             .andExpect(jsonPath("$.account.magicMode").value(true))
-            .andExpect(jsonPath("$.account.magicBackground").value(true));
+            .andExpect(jsonPath("$.account.magicBackground").value(true))
+            .andExpect(jsonPath("$.account.magicBackgroundIntensity").value(45));
         mockMvc.perform(patch("/api/me/magic-mode")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
