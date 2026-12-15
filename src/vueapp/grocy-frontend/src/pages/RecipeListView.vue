@@ -224,13 +224,13 @@ onMounted(loadRecipes);
 		<div class="g-page-inner recipe-layout">
 			<div class="recipe-panels grid grid-cols-1 gap-4 md:grid-cols-3">
 				<section class="g-panel md:col-span-1">
-					<div class="recipe-heading flex items-center gap-1 mb-3">
-						<h1 class="mr-auto font-display text-xl font-bold leading-snug text-ink">Rezepte</h1>
+					<div class="panel-heading flex items-center gap-1">
+						<h1 class="mr-auto">Rezepte</h1>
 						<span class="g-chip g-chip-success">{{ filteredRecipes.length }}</span>
-						<button v-if="can(PERM.RECIPE_EDIT)" type="button" class="panel-add"
+						<el-button v-if="can(PERM.RECIPE_EDIT)" type="primary" circle class="panel-add plus-button"
 							title="Neues Rezept" aria-label="Neues Rezept" @click="router.push('/recipes/new')">
-							<el-icon :size="18"><Plus /></el-icon>
-						</button>
+						    <el-icon><Plus /></el-icon>
+						</el-button>
 					</div>
 
 					<el-input
@@ -304,11 +304,11 @@ onMounted(loadRecipes);
 
 					<template v-else>
 						<div
-							class="recipe-heading mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"
+							class="panel-heading grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"
 						>
 							<div class="min-w-0">
 								<h2
-									class="truncate font-display text-xl font-bold leading-snug text-ink pb-0.5"
+									class="truncate"
 								>
 									{{ selectedName }}
 								</h2>
@@ -321,7 +321,7 @@ onMounted(loadRecipes);
 									title="Rezept bearbeiten"
 									@click="goToRecipeEdit(selectedRecipe.id)"
 								>
-									<el-icon :size="18">
+									<el-icon>
 										<Edit />
 									</el-icon>
 								</el-button>
@@ -334,7 +334,7 @@ onMounted(loadRecipes);
 									:loading="deleting"
 									@click="deleteSelectedRecipe"
 								>
-									<el-icon :size="14" class="text-danger">
+									<el-icon class="text-danger">
 										<Delete />
 									</el-icon>
 								</el-button>
@@ -650,7 +650,7 @@ onMounted(loadRecipes);
 	.recipes-page { padding: 8px; }
 	.recipe-panels { grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
 	.recipe-panels > section { padding: 8px 12px; }
-	.recipe-heading, .cta-bar, .segmented, .recipe-panels .mb-3 { margin-bottom: 6px; }
+	.cta-bar, .segmented, .recipe-panels .mb-3 { margin-bottom: 6px; }
 	.recipe-item { padding: 5px 10px; gap: 0; }
 	.recipe-list { gap: 4px; }
 	.segment { font-size: 0.8rem; padding: 6px 2px; }

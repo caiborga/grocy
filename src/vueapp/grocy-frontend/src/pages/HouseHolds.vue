@@ -3,13 +3,13 @@
         <div class="g-page-inner household-layout">
             <div class="household-panels grid grid-cols-1 md:grid-cols-3 gap-4">
                 <section class="g-panel md:col-span-1">
-                    <div class="household-heading flex items-center gap-1 mb-4">
-                        <h1 class="mr-auto font-display text-xl font-bold leading-snug text-ink">Haushalte</h1>
+                    <div class="household-heading panel-heading flex items-center gap-1">
+                        <h1 class="mr-auto">Haushalte</h1>
                         <span class="g-chip g-chip-success">{{ activeHouseholds.length }}</span>
-                        <button type="button" class="panel-add" title="Neuer Haushalt"
+                        <el-button type="primary" circle class="panel-add plus-button" title="Neuer Haushalt"
                             aria-label="Neuer Haushalt" @click="openCreate = true">
-                            <el-icon :size="18"><Plus /></el-icon>
-                        </button>
+                            <el-icon><Plus /></el-icon>
+                        </el-button>
                     </div>
 
                     <div v-if="activeHouseholds.length === 0" class="g-empty">
@@ -65,9 +65,9 @@
                 </section>
 
                 <section class="g-panel md:col-span-2">
-                    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 mb-4">
+                    <div class="panel-heading grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
                         <div class="min-w-0">
-                            <h2 :title="selectedName" class="line-clamp-2 break-words font-display text-xl font-bold leading-snug text-ink pb-0.5">
+                            <h2 :title="selectedName" class="line-clamp-2 break-words">
                                 {{ selectedName }}
                             </h2>
 
@@ -79,7 +79,7 @@
                         <div class="flex items-center justify-end">
                             <el-button v-if="can(PERM.HOUSEHOLD_RENAME)" circle plain :disabled="!selected"
                                 title="Haushalt umbenennen" @click="openRenameDialog">
-                                <el-icon :size="18">
+                                <el-icon>
                                     <Edit />
                                 </el-icon>
                             </el-button>
@@ -87,7 +87,7 @@
                             <el-button v-if="can(PERM.HOUSEHOLD_DELETE)" circle size="default" plain
                                 title="Haushalt löschen" class="!ml-1" @click="deleteHousehold"
                                 :disabled="!selected || activeHouseholds.length === 1">
-                                <el-icon :size="14" class="text-red-500">
+                                <el-icon class="text-danger">
                                     <Delete />
                                 </el-icon>
                             </el-button>
@@ -236,10 +236,10 @@
 
                             </el-tab-pane>
                         </el-tabs>
-                        <button v-if="actionLabel" type="button" class="panel-add" :data-tab="activeTab"
+                        <el-button v-if="actionLabel" type="primary" circle class="panel-add plus-button" :data-tab="activeTab"
                             :aria-label="actionLabel" :title="actionLabel" @click="openTabAction">
-                            <el-icon :size="18"><Plus /></el-icon>
-                        </button>
+                            <el-icon><Plus /></el-icon>
+                        </el-button>
                     </div>
 
                     <el-alert v-if="error" class="mt-4" type="error" :title="error" show-icon :closable="false" />
@@ -1164,7 +1164,7 @@ function formatExpires(expiresAtIso) {
     place-self: start end;
     position: relative;
     z-index: 5;
-    margin: 2px 2px 0 0;
+    margin: 8px 7px 0 0;
 }
 
 @media (min-width: 768px) {
@@ -1203,10 +1203,6 @@ function formatExpires(expiresAtIso) {
         padding: 8px;
     }
 
-    .household-heading {
-        margin-top: -5px;
-        margin-right: -5px;
-    }
 
     .household-list {
         display: none;

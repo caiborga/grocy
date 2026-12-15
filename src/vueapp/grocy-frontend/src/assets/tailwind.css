@@ -205,35 +205,43 @@
 }
 
 
+.panel-heading {
+	--control-size: 32px;
+	margin-bottom: 12px;
+}
+
+.panel-heading :is(h1, h2) {
+	@apply font-display text-xl font-bold text-ink;
+	line-height: var(--control-size);
+}
+
+.panel-heading .g-chip {
+	height: var(--control-size);
+	min-width: var(--control-size);
+	padding-inline: 8px;
+	justify-content: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.panel-heading .el-button.is-circle {
+	width: var(--control-size);
+	height: var(--control-size);
+}
+
+.panel-heading .el-icon, .panel-add .el-icon {
+	font-size: 16px;
+}
+
+@media (max-width: 767px) {
+	.panel-heading { margin-bottom: 8px; }
+}
+
 .panel-add {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    color: var(--g-primary-deep);
-    border-radius: 50%;
+	flex: none;
 }
 
-.panel-add .el-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: var(--g-primary-soft);
-    border: 1px solid color-mix(in srgb, var(--g-primary) 42%, white);
-}
-
-.panel-add[data-tab] .el-icon {
-    color: var(--tab-accent);
-    background: color-mix(in srgb, var(--tab-accent) 12%, white);
-    border-color: color-mix(in srgb, var(--tab-accent) 42%, white);
-}
-
-.panel-add:is(:hover, :focus-visible, :active) .el-icon {
-    color: white;
-    background: var(--tab-accent, var(--g-primary));
-    border-color: var(--tab-accent, var(--g-primary));
+.panel-add[data-tab] {
+	--g-primary: var(--tab-accent);
 }
 
 .el-button.plus-button.is-circle {
@@ -248,7 +256,9 @@
 .plus-label > .el-icon {
 	width: 1.35em;
 	height: 1.35em;
-	border: 1px solid currentColor;
+	color: white;
+	background: var(--g-primary);
+	border: 1px solid color-mix(in srgb, var(--g-primary) 78%, black);
 	border-radius: 50%;
 }
 
