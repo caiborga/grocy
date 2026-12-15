@@ -29,6 +29,7 @@
     </scm>
     <properties>
         <java.version>21</java.version>
+        <frontend.install.args>ci</frontend.install.args>
     </properties>
     <dependencies>
         <dependency>
@@ -135,9 +136,7 @@
                         <configuration>
                             <executable>npm</executable>
                             <workingDirectory>${project.basedir}/src/vueapp/grocy-frontend</workingDirectory>
-                            <arguments>
-                                <argument>ci</argument>
-                            </arguments>
+                            <commandlineArgs>${frontend.install.args}</commandlineArgs>
                         </configuration>
                     </execution>
 
@@ -184,5 +183,21 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>local-frontend</id>
+            <activation>
+                <property>
+                    <name>spring-boot.run.profiles</name>
+                    <value>local</value>
+                </property>
+            </activation>
+            <properties>
+                <!-- Reuse node_modules during local development. -->
+                <frontend.install.args>install --no-save --prefer-offline --no-audit --no-fund</frontend.install.args>
+            </properties>
+        </profile>
+    </profiles>
 
 </project>

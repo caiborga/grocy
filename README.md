@@ -56,6 +56,12 @@ For local development, set `PORT=8081`,
 Use the existing database password and a random JWT secret of at least 32 bytes.
 The backend runs on `http://localhost:8081` with the `local` profile.
 
+The command above reuses installed npm packages and rebuilds the Vue frontend.
+For backend-only work with an existing frontend build or a separate Vite server,
+skip both npm steps with `.\mvnw.cmd "-Dspring-boot.run.profiles=local" "-Dexec.skip=true" spring-boot:run`.
+This serves the last frontend build on port 8081. Use port 5173 for live Vue changes.
+Run only one backend at a time. Regular Maven builds without the local run property use `npm ci`.
+
 ### Run Frontend
 
 ```bash
