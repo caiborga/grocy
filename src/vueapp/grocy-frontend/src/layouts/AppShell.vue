@@ -128,7 +128,7 @@
 
 		<main
 			class="app-main"
-            :style="{ '--magic-opacity': (userStore.backgroundPreview ?? me?.magicBackgroundIntensity ?? 100) / 100 }"
+			:style="magicStyle"
 			:class="{
 				'app-main--nav': showNav,
 				'app-main--magic': showMagicBackground
@@ -136,9 +136,9 @@
 		>
 			<div v-if="showMagicBackground" class="magic-background-stars" aria-hidden="true">
 				<span
-					v-for="([x, y], index) in backgroundStars"
+					v-for="(star, index) in backgroundStars"
 					:key="index"
-					:style="{ left: x + '%', top: y + '%', animationDelay: -index * 1.7 + 's' }"
+					:style="star"
 				/>
 			</div>
 			<!-- Keep pending writes, undo actions and filters scoped to their original list. -->
@@ -337,7 +337,33 @@ const showNav = computed(() => !!route.meta.requiresAuth);
 const showMagicBackground = computed(
 	() => showNav.value && userStore.magicModeEnabled && userStore.me?.magicBackground === true
 );
-const backgroundStars = [[3, 21], [13, 36], [7, 57], [4, 76], [88, 23], [96, 40], [84, 64], [96, 80]];
+const magicStyle = computed(() => {
+	if (!showMagicBackground.value) return {};
+	const strength = (userStore.backgroundPreview ?? me.value?.magicBackgroundIntensity ?? 100) / 100;
+	// Keep the base color visible at low settings. Only extra stars and arcs start at 70%.
+	const detail = Math.max(0, (strength - 0.7) / 0.3);
+	const opacity = strength;
+	const glow = 0.5 + 0.5 * strength;
+	return {
+		"--magic-opacity": opacity,
+		"--magic-detail": detail,
+		"--magic-glow": glow,
+		"--magic-halo": opacity * glow
+	};
+});
+
+// Distribute stars along both edges, including the narrow gutters on phones.
+const backgroundStars = Array.from({ length: 48 }, (_, index) => {
+	const distance = index % 6 < 2 ? 1 : 3 + (index * 13) % 35;
+	const size = 5 + (index * 7) % 15;
+	return {
+		left: (index % 2 ? 100 - distance : distance) + "%",
+		top: (index * 37 % 97) + "%",
+		width: size + "px",
+		animationDelay: -(index * 1.73) + "s",
+		animationDuration: (5 + index % 8) + "s"
+	};
+});
 
 const navItems = [
 	{ label: "Liste", to: "/lists" },
@@ -822,35 +848,83 @@ async function logout() {
 	overflow: hidden;
 }
 
-.magic-background-stars span {
+.magic-background-stars::after {
+	opacity: calc(0.3 + 0.7 * var(--magic-detail));
+	content: "";
 	position: absolute;
-	width: 8px;
-	height: 8px;
-	background: #b48b56;
-	clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-	opacity: 0.24;
+	inset: 0;
+	background:
+		radial-gradient(circle, #fff9db 0.8px, transparent 1.5px) 0 0 / 47px 59px,
+		radial-gradient(circle, #fff 1px, transparent 1.6px) 17px 31px / 83px 97px;
 }
 
-.magic-background-stars span:nth-child(even) {
-	width: 6px;
-	height: 6px;
-	background: #ab739d;
+.magic-background-stars::before {
+	content: "";
+	position: absolute;
+	inset: -6%;
+	opacity: var(--magic-glow);
+	background:
+		radial-gradient(ellipse 52% 42% at 15% 50%, transparent 58%, rgb(255 243 204 / calc(0.6 * var(--magic-detail))) 59%, transparent 60%),
+		radial-gradient(ellipse 48% 58% at 88% 55%, transparent 63%, rgb(255 225 250 / calc(0.533333 * var(--magic-detail))) 64%, transparent 65%),
+		radial-gradient(ellipse 48% 22% at 10% 62%, #ffe795, transparent 85%),
+		radial-gradient(ellipse 46% 43% at 96% 21%, #ffadca, transparent 86%),
+		radial-gradient(ellipse 48% 38% at 80% 92%, #77e7e8, transparent 82%),
+		radial-gradient(ellipse 40% 60% at 3% 95%, #d457a9, transparent 90%),
+		linear-gradient(135deg, #6642ac, #ca86ee 31%, #ffe0ca 52%, #cb79cc 70%, #543bad);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-	.magic-background-stars span {
-		animation: magic-twinkle 12s ease-in-out infinite;
+@media (max-width: 767px) {
+	.app-main--magic :deep(.g-panel) {
+		box-shadow: 0 0 12px rgb(255 227 165 / var(--magic-halo)), 0 4px 16px #58314912;
 	}
 }
 
+.magic-background-stars span {
+	position: absolute;
+	aspect-ratio: 1;
+	color: #fffce5;
+	filter: drop-shadow(0 0 4px #fff7bf);
+	opacity: 0.85;
+}
+
+.magic-background-stars span:nth-child(3n + 2)::before,
+.magic-background-stars span:nth-child(3n)::before {
+	opacity: var(--magic-detail);
+}
+
+.magic-background-stars span::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: currentColor;
+	clip-path: polygon(50% 0, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0 50%, 40% 38%);
+}
+
+.magic-background-stars span:nth-child(3n) { color: #ffda7c; }
+.magic-background-stars span:nth-child(4n) { color: #fff; }
+
+@media (prefers-reduced-motion: no-preference) {
+	.magic-background-stars::before {
+		animation: magic-aurora 18s ease-in-out infinite alternate;
+	}
+	.magic-background-stars span {
+		animation-name: magic-twinkle;
+		animation-timing-function: ease-in-out;
+		animation-iteration-count: infinite;
+	}
+}
+
+@keyframes magic-aurora {
+	from { transform: translate(-2%, 1%) rotate(-1deg); }
+	to { transform: translate(2%, -1%) rotate(1deg) scale(1.05); }
+}
+
 @keyframes magic-twinkle {
-	0%, 30% { opacity: 0; transform: translate(0, 0) scale(0.65); }
-	12%, 20% { opacity: 0.65; transform: translate(0, 0) scale(1); }
-	33%, 63% { opacity: 0; transform: translate(-2vw, 5vh) scale(0.65); }
-	45%, 53% { opacity: 0.7; transform: translate(-2vw, 5vh) scale(1); }
-	66%, 97% { opacity: 0; transform: translate(2vw, -4vh) scale(0.65); }
-	78%, 85% { opacity: 0.6; transform: translate(2vw, -4vh) scale(1); }
-	100% { opacity: 0; transform: translate(0, 0) scale(0.65); }
+	0%, 100% { opacity: 0; transform: translate(-50%, 12px) scale(0.3); }
+	35% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(45deg); }
+	55% { opacity: 0.45; }
+	72% { opacity: 0.95; transform: translate(-50%, -10px) scale(0.8) rotate(90deg); }
+	92% { opacity: 0; transform: translate(-50%, -22px) scale(0.3) rotate(110deg); }
 }
 
 .mobile-nav {
