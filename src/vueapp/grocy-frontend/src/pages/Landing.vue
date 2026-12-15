@@ -24,11 +24,12 @@
 		<section id="top" class="hero">
 			<div class="hero-content">
 				<h1>
-					Gemeinsam einkaufen. Einfach organisiert.
+					Einkäufe planen. To-dos teilen.
 				</h1>
 				<p class="hero-text">
-					Teilt Einkaufslisten im Haushalt und übernehmt Zutaten aus euren
-					Rezepten direkt auf die Liste.
+					Was fehlt im Kühlschrank? Was steht heute an? Mit ListFairy teilt ihr
+					Einkaufslisten, Aufgaben und Rezepte im Haushalt. Eure Listen bleiben auf allen
+					Geräten auf dem gleichen Stand.
 				</p>
 				<div class="hero-actions">
 					<router-link
@@ -46,7 +47,7 @@
 						class="btn-ghost"
 						@click="scrollToFeatures"
 					>
-						Features ansehen
+						Listen ausprobieren
 					</button>
 				</div>
 			</div>
@@ -65,12 +66,30 @@
 		</section>
 
 		<section ref="featuresSection" class="features">
+			<div class="showcase">
+				<div class="showcase-copy">
+					<p class="eyebrow">Zum Ausprobieren</p>
+					<h2>Samstag wird gegrillt.</h2>
+					<p>Was fehlt für den Nudelsalat? Wann müssen die Getränke in den Kühlschrank?
+						Wechsle die Liste und hake in der Vorschau ein paar Einträge ab.</p>
+					<ul>
+						<li><strong>Prioritäten und Termine</strong>
+							Markiere Aufgaben mit hoher, normaler oder niedriger Priorität.
+							Bei Bedarf ergänzt du Datum und Uhrzeit.</li>
+						<li><strong>Gruppen mit gemeinsamer Notiz</strong>
+							Ziehe eine Aufgabe am Griff auf eine andere, um beide zu gruppieren.
+							Auf dem Handy kannst du den Griff auch antippen. Klappe Gruppen ein oder
+							löse sie auf, ohne Aufgaben zu verlieren.</li>
+						<li><strong>Listen direkt wechseln</strong>
+							Tippe in der App auf den Listennamen. Die Reiter Einkauf und To-dos
+							zeigen dir, wie viele Listen es gibt. Bei vielen Listen hilft die Suche.</li>
+					</ul>
+				</div>
+				<LandingPreview />
+			</div>
+
 			<div class="section-heading">
-				<h2>Alles für den Einkauf im Haushalt.</h2>
-				<p>
-					Listen teilen, Rollen vergeben, Rezepte in den Einkauf
-					übernehmen — ohne Umwege.
-				</p>
+				<h2>Was euren Alltag leichter macht</h2>
 			</div>
 
 			<div class="feature-grid">
@@ -92,10 +111,9 @@
 
 		<section class="cta">
 			<div class="cta-inner">
-				<h2>Bereit für einen aufgeräumten Einkauf?</h2>
+				<h2>Was steht bei euch an?</h2>
 				<p>
-					Öffne ListFairy, teile Listen mit deinem Haushalt und vergiss
-					das Zettelchaos.
+					Lege eine Liste an und lade die Menschen ein, mit denen du deinen Alltag teilst.
 				</p>
 				<router-link
 					v-if="registrationEnabled"
@@ -123,16 +141,8 @@
 <script setup lang="ts">
 import BrandMark from "@/components/BrandMark.vue";
 import comicUrl from "@/assets/listfairy-comic-story.png";
-import {
-	List,
-	User,
-	Lock,
-	House,
-	Message,
-	Star,
-	Plus,
-	Share
-} from "@element-plus/icons-vue";
+import LandingPreview from "@/components/LandingPreview.vue";
+import { ShoppingCart, House, Bell, MagicStick, Star, Notebook, Connection, User } from "@element-plus/icons-vue";
 import LegalFooter from "@/components/LegalFooter.vue";
 import { onMounted, ref } from "vue";
 import { usePublicConfig } from "@/services/publicConfig";
@@ -154,51 +164,51 @@ const featuresSection = ref<HTMLElement | null>(null);
 
 const scrollToFeatures = () => {
 	featuresSection.value?.scrollIntoView({
-		behavior: "smooth",
+		behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
 		block: "start"
 	});
 };
 
 const features = [
 	{
-		icon: List,
-		title: "Einkaufslisten verwalten",
-		text: "Erstelle und bearbeite Listen genau so, wie du sie im Alltag brauchst."
+		icon: ShoppingCart,
+		title: "Einkauf mit Details",
+		text: "Ergänze Menge, Einheit und Marke. Sortiere die Liste oder zeige nur offene Einträge. Versehentlich gelöscht? Mach es direkt rückgängig."
 	},
 	{
-		icon: Share,
-		title: "Gemeinsam einkaufen",
-		text: "Listen können von mehreren Personen im Haushalt geöffnet und bearbeitet werden."
+		icon: Notebook,
+		title: "Vom Rezept zum Einkauf",
+		text: "Speichere Zutaten und Zubereitungsschritte. Wähle die Personenzahl und übernimm die passenden Mengen in deine Einkaufsliste."
+	},
+	{
+		icon: Connection,
+		title: "Gemeinsam live abhaken",
+		text: "Sieh, wer gerade dieselbe Liste geöffnet hat. Änderungen erscheinen live und der Fortschrittsbalken zeigt, wie viel schon erledigt ist."
+	},
+	{
+		icon: Bell,
+		title: "Änderungen nachlesen",
+		text: "Die Glocke zeigt neue Aktivitäten im Haushalt. Sieh nach, wer etwas hinzugefügt oder abgehakt hat, und öffne die Liste direkt von dort."
 	},
 	{
 		icon: House,
-		title: "Haushalte & Rollen",
-		text: "Jeder arbeitet im aktiven Haushalt — mit klaren Rechten für Besitzer, Bearbeiter und Betrachter."
-	},
-	{
-		icon: Message,
-		title: "Einladungen",
-		text: "Lade andere per Link ein, um Listen gemeinsam anzusehen oder zu bearbeiten."
-	},
-	{
-		icon: Plus,
-		title: "Rezepte nutzen",
-		text: "Lege Rezepte an und übernimm Zutaten direkt in deine Einkaufsliste."
+		title: "Mehrere Haushalte",
+		text: "Halte Familie und WG getrennt. Lade Mitglieder per Link ein und lege fest, wer Listen bearbeiten oder nur ansehen darf."
 	},
 	{
 		icon: Star,
-		title: "Standardliste",
-		text: "Lege eine Standardliste fest und starte schneller mit dem Einkauf."
+		title: "Deine Standardliste",
+		text: "Markiere die wichtigste Liste im Haushalt mit dem Stern. So öffnet sich beim Einstieg gleich der Wocheneinkauf oder eure To-do-Liste."
 	},
 	{
-		icon: Lock,
-		title: "Sicherer Login",
-		text: "Accounts mit E-Mail-Bestätigung und Passwort-Zurücksetzen."
+		icon: MagicStick,
+		title: "Magic Mode",
+		text: "Lass beim Abhaken eine Fee vorbeifliegen. Feenstaub, Mausspur und Hintergrund lassen sich für dein Konto einzeln ein- und ausschalten."
 	},
 	{
 		icon: User,
-		title: "Mehrere Nutzer",
-		text: "Organisiere Einkäufe gemeinsam mit allen, die zu deinem Haushalt gehören."
+		title: "Dein Konto",
+		text: "Bestätige deine E-Mail-Adresse und setze bei Bedarf dein Passwort zurück. In den Einstellungen kannst du deine Daten exportieren oder dein Konto löschen."
 	}
 ];
 </script>
@@ -396,12 +406,45 @@ const features = [
 	padding: 72px 0 40px;
 }
 
+.showcase {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+	gap: clamp(24px, 6vw, 88px);
+	align-items: center;
+	background: linear-gradient(120deg, #f3e7ed, #efe6dd);
+	border-radius: 2rem;
+	padding: clamp(20px, 4vw, 56px);
+	margin-bottom: clamp(42px, 6vw, 80px);
+}
+
+.eyebrow {
+	color: var(--g-primary);
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+}
+
+.showcase-copy ul {
+	display: grid;
+	gap: 16px;
+	margin-top: 24px;
+	color: var(--g-muted);
+	line-height: 1.55;
+}
+
+.showcase-copy strong {
+	display: block;
+	color: var(--g-primary-deep);
+}
+
 .section-heading {
 	max-width: 640px;
 	margin: 0 auto 36px;
 	text-align: center;
 }
 
+.showcase h2,
 .section-heading h2,
 .cta h2 {
 	margin: 14px 0 0;
@@ -412,7 +455,7 @@ const features = [
 	line-height: 1.2;
 }
 
-.section-heading p,
+.showcase-copy > h2 + p,
 .cta p {
 	margin: 14px auto 0;
 	color: #675e69;
@@ -459,6 +502,7 @@ const features = [
 }
 
 .feature-item h3 {
+	font-weight: 700;
 	margin: 0;
 	font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
 	font-size: 1.1rem;
@@ -501,6 +545,27 @@ const features = [
 	}
 }
 
+@media (max-width: 880px) {
+	.showcase {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+	}
+
+	.showcase-copy {
+		display: contents;
+	}
+
+	.showcase-copy ul {
+		grid-row: 5;
+		margin: 0;
+	}
+
+	.showcase h2, .showcase-copy > h2 + p {
+		margin: 0;
+	}
+
+}
+
 @media (max-width: 760px) {
 	.hero {
 		grid-template-columns: 1fr;
@@ -510,6 +575,30 @@ const features = [
 }
 
 @media (max-width: 640px) {
+	.hero-actions > * {
+		flex: 1 1 130px;
+		min-width: 0;
+		padding-inline: 8px;
+	}
+
+	.topbar-logo {
+		font-size: 1.05rem;
+	}
+
+	.topbar-cta {
+		padding: 9px;
+		font-size: 0.875rem;
+	}
+
+	.features {
+		padding-top: 12px;
+	}
+
+	.showcase {
+		padding: 16px;
+		border-radius: 1.5rem;
+	}
+
 	.feature-grid {
 		grid-template-columns: 1fr;
 	}
