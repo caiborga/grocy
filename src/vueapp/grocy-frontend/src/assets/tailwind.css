@@ -117,6 +117,15 @@
 			var(--g-bg);
 	}
 
+	.workspace-page {
+		--panel-gap: 8px;
+		padding: var(--panel-gap);
+	}
+
+	@media (min-width: 768px) {
+		.workspace-page { --panel-gap: 16px; }
+	}
+
 	.g-page-inner {
 		@apply mx-auto w-full max-w-5xl;
 	}
@@ -205,14 +214,37 @@
 }
 
 
+.overview-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    color: #704660;
+    background: linear-gradient(
+        135deg,
+        rgba(112, 70, 96, 0.14),
+        rgba(195, 169, 186, 0.22)
+    );
+    border: 1px solid rgba(112, 70, 96, 0.12);
+}
+
+:is(.household-item--active, .recipe-item--active) .overview-icon {
+    color: #fff;
+    background: linear-gradient(135deg, #704660, #a17a91);
+    border-color: transparent;
+    box-shadow: 0 6px 14px rgba(112, 70, 96, 0.28);
+}
+
 .panel-heading {
 	--control-size: 32px;
 	margin-bottom: 12px;
 }
 
-.panel-heading :is(h1, h2) {
+.panel-heading :is(h1, h2),
+.g-panel-title {
 	@apply font-display text-xl font-bold text-ink;
-	line-height: var(--control-size);
+	line-height: var(--control-size, 32px);
 }
 
 .panel-heading .g-chip {
@@ -333,4 +365,27 @@
 	select {
 		font-size: max(16px, 1rem) !important;
 	}
+}
+
+.el-dialog.list-menu {
+    display: flex;
+    flex-direction: column;
+    width: min(440px, 94vw);
+    max-height: 80dvh;
+}
+
+.list-menu .el-dialog__body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+@media (max-width: 640px) {
+    .el-dialog.list-menu {
+        align-self: flex-end;
+        width: 100%;
+        margin: 0;
+        padding-bottom: max(16px, env(safe-area-inset-bottom));
+        border-radius: 22px 22px 0 0 !important;
+    }
 }

@@ -30,45 +30,51 @@ import AdminStats from "@/pages/AdminStats.vue";
 type AppRouteMeta = {
 	requiresAuth?: boolean;
 	guestOnly?: boolean;
+	hasLegalFooter?: boolean;
 };
 
 const router = createRouter({
 	history: createWebHistory(),
+	scrollBehavior(to, from, savedPosition) {
+		if (savedPosition) return savedPosition;
+		if (to.hash) return { el: to.hash };
+		if (to.path !== from.path) return { top: 0 };
+	},
 	routes: [
 		{
 			path: "/",
 			component: Landing,
-			meta: { guestOnly: true } satisfies AppRouteMeta
+			meta: { guestOnly: true, hasLegalFooter: true } satisfies AppRouteMeta
 		},
 		{
 			path: "/login",
 			component: Login,
-			meta: { guestOnly: true } satisfies AppRouteMeta
+			meta: { guestOnly: true, hasLegalFooter: true } satisfies AppRouteMeta
 		},
 		{
 			path: "/register",
 			component: Register,
-			meta: { guestOnly: true } satisfies AppRouteMeta
+			meta: { guestOnly: true, hasLegalFooter: true } satisfies AppRouteMeta
 		},
 		{
 			path: "/check-email",
 			component: CheckEmail,
-			meta: { guestOnly: true } satisfies AppRouteMeta
+			meta: { guestOnly: true, hasLegalFooter: true } satisfies AppRouteMeta
 		},
 		{
 			path: "/verify-email",
 			component: VerifyEmail,
-			meta: { guestOnly: true } satisfies AppRouteMeta
+			meta: { guestOnly: true, hasLegalFooter: true } satisfies AppRouteMeta
 		},
 		{
 			path: "/forgot-password",
 			component: ForgotPassword,
-			meta: { guestOnly: true } satisfies AppRouteMeta
+			meta: { guestOnly: true, hasLegalFooter: true } satisfies AppRouteMeta
 		},
 		{
 			path: "/reset-password",
 			component: ResetPassword,
-			meta: { guestOnly: true } satisfies AppRouteMeta
+			meta: { guestOnly: true, hasLegalFooter: true } satisfies AppRouteMeta
 		},
 		{
 			path: "/join",
@@ -88,7 +94,8 @@ const router = createRouter({
 			meta: { requiresAuth: true } satisfies AppRouteMeta
 		},
 		{
-			path: "/households",
+			path: "/households/:id?",
+			name: "households",
 			component: HouseHolds,
 			meta: { requiresAuth: true } satisfies AppRouteMeta
 		},
@@ -103,7 +110,8 @@ const router = createRouter({
 			meta: { requiresAuth: true } satisfies AppRouteMeta
 		},
 		{
-			path: "/recipes",
+			path: "/recipes/:id?",
+			name: "recipes",
 			component: RecipeListView,
 			meta: { requiresAuth: true } satisfies AppRouteMeta
 		},
@@ -118,19 +126,15 @@ const router = createRouter({
 			meta: { requiresAuth: true } satisfies AppRouteMeta
 		},
 		{
-			path: "/recipes/:id",
-			redirect: "/recipes",
-			meta: { requiresAuth: true } satisfies AppRouteMeta
-		},
-		{
 			path: "/:pathMatch(.*)*",
-			component: NotFound
+			component: NotFound,
+			meta: { hasLegalFooter: true } satisfies AppRouteMeta
 		}
 	]
 });
 
 router.beforeEach(
-	async (to: RouteLocationNormalized): Promise<NavigationGuardReturn> => {
+	async (to: RouteLocationNormalized, from: RouteLocationNormalized): Promise<NavigationGuardReturn> => {
 		const token = localStorage.getItem(ACCESS_TOKEN_KEY);
 		const meta = to.meta as AppRouteMeta;
 
@@ -148,6 +152,8 @@ router.beforeEach(
 
 		const userStore = useUserStore();
 		const householdStore = useHouseholdStore();
+		// Both panels use the recipes already loaded for this household.
+		if (from.name === "recipes" && to.name === "recipes" && userStore.me && householdStore.activeHousehold) return true;
 
 		try {
 			await userStore.loadMe();

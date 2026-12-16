@@ -1,18 +1,20 @@
 <template>
-    <div class="g-page households-page">
+    <div class="g-page workspace-page households-page">
         <div class="g-page-inner household-layout">
-            <div class="household-panels grid grid-cols-1 md:grid-cols-3 gap-4">
-                <section class="g-panel md:col-span-1">
+            <div class="household-panels grid grid-cols-1 md:grid-cols-3 gap-[var(--panel-gap)]">
+                <section v-show="!showingHousehold" ref="overview" class="g-panel md:col-span-1">
                     <div class="household-heading panel-heading flex items-center gap-1">
                         <h1 class="mr-auto">Haushalte</h1>
-                        <span class="g-chip g-chip-success">{{ activeHouseholds.length }}</span>
+                        <span class="g-chip g-chip-success">{{ visibleHouseholds.length }}</span>
+                        <SortMenu v-model="order" />
                         <el-button type="primary" circle class="panel-add plus-button" title="Neuer Haushalt"
                             aria-label="Neuer Haushalt" @click="openCreate = true">
                             <el-icon><Plus /></el-icon>
                         </el-button>
                     </div>
 
-                    <div v-if="activeHouseholds.length === 0" class="g-empty">
+                    <el-alert v-if="error && !activeHouseholds.length" type="error" :title="error" :closable="false" />
+                    <div v-else-if="activeHouseholds.length === 0" class="g-empty">
                         <div class="g-empty-title">
                             Keine Haushalte
                         </div>
@@ -23,22 +25,21 @@
                     </div>
 
                     <template v-else>
-                        <el-select class="mobile-household" :model-value="selected?.id" size="large"
-                            filterable aria-label="Haushalt auswählen" placeholder="Haushalt auswählen"
-                            @change="selectHouseholdById">
-                            <el-option v-for="h in activeHouseholds" :key="h.id" :value="h.id" :label="householdName(h)" />
-                        </el-select>
-                        <ul class="household-list">
-                            <li v-for="h in activeHouseholds" :key="h.id">
+                        <el-input v-if="isMobile" v-model="search" class="mb-2 shrink-0" size="large"
+                            clearable placeholder="Haushalte suchen…" aria-label="Haushalte suchen" />
+                        <div v-if="!visibleHouseholds.length" class="g-empty">Keine passenden Haushalte</div>
+                        <ul v-else class="household-list">
+                            <li v-for="h in visibleHouseholds" :key="h.id">
                                 <button
                                     type="button"
                                     class="household-item"
+                                    :data-last-household="selected?.id === h.id ? '' : undefined"
                                     :class="{
-                                        'household-item--active': selected?.id === h.id
+                                        'household-item--active': !isMobile && selected?.id === h.id
                                     }"
                                     @click="selectHouseholdById(h.id)"
                                 >
-                                    <span class="household-avatar" aria-hidden="true">
+                                    <span class="overview-icon" aria-hidden="true">
                                         <el-icon :size="18"><House /></el-icon>
                                     </span>
 
@@ -46,13 +47,14 @@
                                         <span class="household-item-title">
                                             {{ householdName(h) }}
                                         </span>
-                                        <span class="household-item-meta">
-                                            {{ householdMeta(h) }}
+                                        <span class="household-item-meta flex flex-wrap items-baseline justify-between gap-x-2">
+                                            <span>{{ householdMeta(h) }}</span>
+                                            <CreatedAt :value="h.createdAt" />
                                         </span>
                                     </span>
 
                                     <span
-                                        v-if="selected?.id === h.id"
+                                        v-if="!isMobile && selected?.id === h.id"
                                         class="household-check"
                                         aria-hidden="true"
                                     >
@@ -64,16 +66,19 @@
                     </template>
                 </section>
 
-                <section class="g-panel md:col-span-2">
+                <section v-show="!isMobile || showingHousehold" class="g-panel md:col-span-2">
                     <div class="panel-heading grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-                        <div class="min-w-0">
-                            <h2 :title="selectedName" class="line-clamp-2 break-words">
-                                {{ selectedName }}
-                            </h2>
-
-                            <p v-if="selected" class="g-page-sub">
-                                Haushalt verwalten
-                            </p>
+                        <div class="flex min-w-0 items-center gap-2">
+                            <el-button v-if="showingHousehold" circle plain class="shrink-0" title="Zur Haushaltsauswahl"
+                                aria-label="Zur Haushaltsauswahl" @click="showOverview">
+                                <el-icon><ArrowLeft /></el-icon>
+                            </el-button>
+                            <div class="min-w-0">
+                                <h2 ref="householdHeading" tabindex="-1" :title="selectedName" class="line-clamp-2 break-words">
+                                    {{ selectedName }}
+                                </h2>
+                                <p v-if="selected && !isMobile" class="g-page-sub">Haushalt verwalten</p>
+                            </div>
                         </div>
 
                         <div class="flex items-center justify-end">
@@ -371,7 +376,11 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, nextTick, onMounted, watch } from "vue";
+import { useMobileLayout } from "@/composables/useMobileLayout";
+import SortMenu from "@/components/SortMenu.vue";
+import CreatedAt from "@/components/CreatedAt.vue";
+import { useSortedOverview } from "@/composables/useSortedOverview";
 import { ElLoading, ElMessage, ElMessageBox } from "element-plus";
 import { useRoute, useRouter } from "vue-router";
 import { useUserStore } from "@/stores/userStore";
@@ -401,6 +410,17 @@ const activeTab = computed({
 const households = ref([]);
 const activeHouseholds = ref([]);
 const selected = ref(null);
+const isMobile = useMobileLayout();
+const routeId = computed(() => route.params.id || "");
+const showingHousehold = computed(() => isMobile.value && !!routeId.value);
+const search = ref("");
+const overview = ref(null);
+const householdHeading = ref(null);
+const { order, sorted } = useSortedOverview("listfairy.householdOrder", activeHouseholds, householdName);
+const visibleHouseholds = computed(() => {
+    const query = isMobile.value ? search.value.trim().toLowerCase() : "";
+    return sorted.value.filter(h => householdName(h).toLowerCase().includes(query));
+});
 
 const members = ref([]);
 const lists = ref([]);
@@ -468,17 +488,42 @@ const selectedName = computed(() => {
 
 onMounted(async () => {
     await getHouseholds();
-
-    let active = householdStore.activeHousehold;
-
-    if (!active && activeHouseholds.value.length > 0) {
-        active = activeHouseholds.value[0];
-    }
-
-    if (active) {
-        await selectHousehold(active);
-    }
+    await syncHousehold();
 });
+
+watch([routeId, isMobile], syncHousehold);
+
+async function syncHousehold() {
+    if (!activeHouseholds.value.length) {
+        if (routeId.value && !loading.value) await router.replace("/households");
+        return;
+    }
+    if (isMobile.value && !routeId.value) {
+        await nextTick();
+        overview.value?.querySelector("[data-last-household]")?.focus({ preventScroll: true });
+        return;
+    }
+    const id = routeId.value || householdStore.activeHousehold?.id;
+    const match = activeHouseholds.value.find(h => h.id === id);
+    if (!match && routeId.value) {
+        ElMessage.warning("Haushalt nicht gefunden.");
+        await router.replace("/households");
+        return;
+    }
+    const household = match ?? activeHouseholds.value[0];
+    if (selected.value?.id !== household.id || householdStore.activeHousehold?.id !== household.id) {
+        await selectHousehold(household);
+    }
+    if (showingHousehold.value) {
+        await nextTick();
+        householdHeading.value?.focus({ preventScroll: true });
+    }
+}
+
+function showOverview() {
+    if (window.history.state?.back === "/households") router.back();
+    else router.replace("/households");
+}
 
 function goToList(id) {
     router.push(`/lists/${id}`);
@@ -524,7 +569,9 @@ function getActiveHouseholds(value) {
 function selectHouseholdById(id) {
     const household = activeHouseholds.value.find((h) => h.id === id);
     if (!household) return;
-    selectHousehold(household);
+    if (isMobile.value) router.push({ name: "households", params: { id } });
+    else if (routeId.value) router.replace({ name: "households", params: { id }, query: route.query });
+    else selectHousehold(household);
 }
 
 async function selectHousehold(household) {
@@ -535,14 +582,23 @@ async function selectHousehold(household) {
     inviteUrl.value = "";
     inviteExpiresAt.value = "";
     selected.value = household;
+    lists.value = [];
+    members.value = [];
 
     try {
         await householdStore.selectHousehold(household.id);
         await userStore.loadMe();
-        await getHousehold(household);
+        const active = householdStore.activeHousehold;
+        if (active?.id === household.id) {
+            lists.value = active.lists ?? [];
+            members.value = active.members ?? [];
+            error.value = "";
+        }
     } catch (e) {
         console.error(e);
         ElMessage.error("Haushalt konnte nicht ausgewählt werden.");
+        selected.value = null;
+        if (routeId.value) await router.replace("/households");
     } finally {
         toggleLoading();
     }
@@ -603,7 +659,9 @@ async function createHousehold() {
         createName.value = "";
 
         await getHouseholds();
-        await selectHousehold(created);
+        search.value = "";
+        if (isMobile.value || routeId.value) selectHouseholdById(created.id);
+        else await selectHousehold(created);
 
         ElMessage.success("Haushalt erstellt");
     } catch (e) {
@@ -703,6 +761,7 @@ async function deleteHousehold() {
             await selectHousehold(nextHousehold);
         }
 
+        if (routeId.value) await router.replace("/households");
         ElMessage.success("Gelöscht");
     } catch (e) {
         console.error(e);
@@ -1014,28 +1073,6 @@ function formatExpires(expiresAtIso) {
     box-shadow: 0 10px 22px rgba(112, 70, 96, 0.12);
 }
 
-.household-avatar {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    color: #704660;
-    background: linear-gradient(
-        135deg,
-        rgba(112, 70, 96, 0.14),
-        rgba(195, 169, 186, 0.22)
-    );
-    border: 1px solid rgba(112, 70, 96, 0.12);
-}
-
-.household-item--active .household-avatar {
-    color: #fff;
-    background: linear-gradient(135deg, #704660, #a17a91);
-    border-color: transparent;
-    box-shadow: 0 6px 14px rgba(112, 70, 96, 0.28);
-}
-
 .household-copy {
     display: flex;
     min-width: 0;
@@ -1167,22 +1204,15 @@ function formatExpires(expiresAtIso) {
     margin: 8px 7px 0 0;
 }
 
-@media (min-width: 768px) {
-    .mobile-household {
-        display: none;
-    }
-}
 
 @media (max-width: 767px) {
     .household-panels {
-        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
     }
 
-    .household-layout, .household-panels {
-        gap: 10px;
-    }
 
-    .households-page, .household-layout .g-panel {
+
+    .household-layout .g-panel {
         padding: 10px;
     }
 
@@ -1204,9 +1234,9 @@ function formatExpires(expiresAtIso) {
     }
 
 
-    .household-list {
-        display: none;
-    }
+    .household-list { gap: 5px; }
+    .household-item { padding: 6px 10px; }
+    .household-heading { flex-shrink: 0; }
 }
 
 @media (max-height: 700px) {
@@ -1214,9 +1244,6 @@ function formatExpires(expiresAtIso) {
         display: none;
     }
 
-    .households-page {
-        padding-block: 8px;
-    }
 
     .household-layout .g-panel {
         padding: 8px;
@@ -1228,23 +1255,7 @@ function formatExpires(expiresAtIso) {
 }
 
 @media (max-height: 500px) and (max-width: 767px) {
-    .household-panels {
-        gap: 6px;
-    }
 
-    .household-panels > section:first-child {
-        flex-direction: row;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .household-panels .household-heading {
-        margin: 0;
-    }
-
-    .household-heading h1 {
-        white-space: nowrap;
-    }
 
     .household-panels h2 {
         -webkit-line-clamp: 1;

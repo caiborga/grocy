@@ -1,5 +1,5 @@
 <template>
-    <h1 class="g-page-title">
+    <h1 class="g-panel-title">
         <button type="button" class="switch-trigger" aria-haspopup="dialog"
             :aria-expanded="open" :aria-label="'Liste wechseln, aktuell ' + current.title"
             title="Liste wechseln" @click="show">
@@ -12,7 +12,7 @@
         </button>
     </h1>
 
-    <el-dialog v-model="open" title="Liste wechseln" class="list-switcher"
+    <el-dialog v-model="open" title="Liste wechseln" class="list-menu"
         align-center append-to-body destroy-on-close @closed="query = ''">
         <p class="mb-2 flex-none text-sm leading-5 text-muted [overflow-wrap:anywhere]">{{ householdName }}</p>
         <el-tabs v-model="activeTab" stretch class="switch-tabs" :data-tab="activeTab" @tab-change="query = ''">
@@ -199,26 +199,4 @@ function select(entry: List) {
     overscroll-behavior: contain;
 }
 
-:global(.el-dialog.list-switcher) {
-    display: flex;
-    flex-direction: column;
-    width: min(440px, 94vw);
-    max-height: 80dvh;
-}
-
-:global(.list-switcher .el-dialog__body) {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-}
-
-@media (max-width: 640px) {
-    :global(.el-dialog.list-switcher) {
-        align-self: flex-end;
-        width: 100%;
-        margin: 0;
-        padding-bottom: max(16px, env(safe-area-inset-bottom));
-        border-radius: 22px 22px 0 0 !important;
-    }
-}
 </style>

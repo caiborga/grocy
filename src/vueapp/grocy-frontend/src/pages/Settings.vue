@@ -1,11 +1,38 @@
 <template>
-	<div class="g-page">
-		<div class="g-page-inner-narrow space-y-4">
-			<section class="g-panel">
-				<h1 class="g-page-title">Einstellungen</h1>
-				<p class="g-page-sub">
-					Kontoeinstellungen, Datenexport und Löschung.
-				</p>
+	<div class="g-page workspace-page">
+		<div class="g-page-inner flex flex-col gap-[var(--panel-gap)]">
+			<section v-if="me" class="g-panel [overflow-wrap:anywhere]" aria-label="Dein Konto">
+				<div class="flex items-center gap-3">
+					<span class="overview-icon shrink-0" aria-hidden="true">
+						<el-icon :size="18"><User /></el-icon>
+					</span>
+					<div class="min-w-0">
+						<h1 class="font-display text-xl font-bold text-ink">
+							<span class="sr-only">Nutzername </span>{{ me.name || "Dein Konto" }}
+						</h1>
+						<p class="text-sm text-muted">{{ me.email }}</p>
+					</div>
+				</div>
+				<dl class="mt-3 flex flex-wrap gap-x-8 gap-y-2 border-t border-border pt-3 text-sm text-ink">
+					<div v-if="created">
+						<dt class="text-xs text-muted">Mitglied seit</dt>
+						<dd><time :datetime="created.toISOString()">{{ created.toLocaleDateString("de-DE", { dateStyle: "long" }) }}</time></dd>
+					</div>
+					<div v-if="householdStore.activeHousehold">
+						<dt class="text-xs text-muted">Aktiver Haushalt</dt>
+						<dd>{{ householdStore.activeHousehold.name }}</dd>
+					</div>
+					<div v-if="householdStore.activeHousehold && roleLabels[me.role]">
+						<dt class="text-xs text-muted">Rolle im Haushalt</dt>
+						<dd>{{ roleLabels[me.role] }}</dd>
+					</div>
+				</dl>
+			</section>
+
+
+			<section class="g-panel" aria-labelledby="legal-heading">
+				<h2 id="legal-heading" class="font-display text-lg font-bold text-ink">Rechtliches</h2>
+				<LegalFooter class="account-legal" />
 			</section>
 
 			<section class="g-panel">
@@ -80,7 +107,6 @@
 				</el-button>
 			</section>
 
-			<LegalFooter />
 		</div>
 	</div>
 </template>
@@ -91,11 +117,20 @@ import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { userService } from "@/services/userService";
 import { useUserStore } from "@/stores/userStore";
+import { useHouseholdStore } from "@/stores/householdStore";
+import { User } from "@element-plus/icons-vue";
 import LegalFooter from "@/components/LegalFooter.vue";
 import MagicDust from "@/components/MagicDust.vue";
 
 const router = useRouter();
 const userStore = useUserStore();
+const householdStore = useHouseholdStore();
+const me = computed(() => userStore.me);
+const roleLabels = { OWNER: "Besitzer", EDITOR: "Bearbeiter", VIEWER: "Betrachter" };
+const created = computed(() => {
+	const date = new Date(me.value?.createdAt);
+	return me.value?.createdAt && Number.isFinite(date.getTime()) ? date : null;
+});
 const exporting = ref(false);
 const deleting = ref(false);
 const savingMagicMode = ref(false);
@@ -204,3 +239,19 @@ async function deleteAccount() {
 	}
 }
 </script>
+
+<style scoped>
+.account-legal {
+	justify-content: flex-start;
+	margin-top: 4px;
+	flex-wrap: wrap;
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+.account-legal :deep(a) {
+	color: var(--g-primary);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	padding-block: 4px;
+}
+</style>

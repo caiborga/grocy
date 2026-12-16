@@ -1,12 +1,12 @@
 <template>
-	<div class="g-page list-page" :class="{ 'is-todo': list?.todo, 'is-compact': compactHeader || showAddDetails, 'has-scroll': compactHeader }">
+	<div class="g-page workspace-page list-page" :class="{ 'is-todo': list?.todo, 'is-compact': compactHeader }">
         <ListPresence v-if="list" :users="otherPresentUsers" :connected="liveConnected" />
-		<div class="g-page-inner-narrow list-panels" v-loading="pageLoading">
+		<div class="g-page-inner md:max-w-xl list-panels" v-loading="pageLoading">
 			<header class="g-panel">
 				<div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
 					<div class="min-w-0">
 						<ListSwitcher v-if="list" :current="list" />
-						<h1 v-else class="g-page-title">Liste</h1>
+						<h1 v-else class="g-panel-title">Liste</h1>
 
 						<p class="g-page-sub" v-if="list">
 							{{ list.todo ? "To-dos" : "Einkauf" }}{{ list.isDefault ? " · Standardliste" : "" }}
@@ -58,10 +58,11 @@
 								<Star v-else />
 							</el-icon>
 						</el-button>
+						<FocusToggle v-if="list" v-model="compactHeader" class="!ml-0 summary-toggle" aria-controls="list-summary" />
 					</div>
 				</div>
 
-                <div v-if="list" class="list-summary">
+				<div v-if="list" id="list-summary" class="list-summary">
 					<div
 						class="mb-2 flex items-center justify-between text-sm text-muted"
 					>
@@ -191,30 +192,55 @@
 					</transition>
 				</div>
 
-				<el-select v-if="list?.todo" v-model="groupFilter" class="mb-3" size="large"
-                    filterable aria-label="Nach Gruppe filtern">
-                    <el-option label="Alle Gruppen" value="*" />
-                    <el-option label="Ohne Gruppe" value="-" />
-                    <el-option v-for="group in groups" :key="group" :label="group" :value="'g:' + group" />
-                </el-select>
-                <div class="list-filters mb-4 flex flex-wrap items-center gap-2">
-					<button
-						v-for="option in filterOptions"
-						:key="option.value"
-						type="button"
-						class="filter-chip"
-						:class="{
-							'filter-chip--active':
-								selectedFilter === option.value
-						}"
-						@click="selectedFilter = option.value; if (option.value === 'checked') showDone = true"
-					>
-						{{ option.label }}
-					</button>
+				<div class="list-toolbar mb-2 flex shrink-0 items-center gap-2">
+					<h2 class="min-w-0 flex-1 truncate text-sm font-semibold text-muted" :title="filterSummary">
+						{{ filterSummary }} ({{ visibleItems.length }})
+					</h2>
+					<div v-if="list?.todo && can(PERM.LIST_EDIT) && can(PERM.ITEM_RENAME)" ref="groupToolbar" class="flex"></div>
+					<el-button circle class="!m-0" :type="hasFilters ? 'primary' : 'default'"
+						:aria-label="hasFilters ? 'Filter ändern: ' + filterSummary : 'Filtern'"
+						:title="hasFilters ? 'Filter ändern' : 'Filtern'" aria-haspopup="dialog"
+						@click="filterOpen = true">
+						<el-icon :size="16"><Filter /></el-icon>
+					</el-button>
+					<SortMenu v-model="selectedSort" />
 				</div>
 
+				<el-dialog v-model="filterOpen" title="Liste filtern" class="list-menu"
+					append-to-body align-center destroy-on-close @closed="groupQuery = ''">
+					<h3 class="mb-2 text-sm font-semibold text-muted">Status</h3>
+					<div class="flex shrink-0 gap-1">
+						<button v-for="option in filterOptions" :key="option.value" type="button"
+							class="filter-chip min-h-11 flex-1" :aria-pressed="selectedFilter === option.value"
+							:class="{ 'filter-chip--active': selectedFilter === option.value }"
+							@click="selectStatus(option.value)">
+							{{ option.label }}
+						</button>
+					</div>
+					<template v-if="list?.todo">
+						<h3 class="mb-2 mt-4 text-sm font-semibold text-muted">Gruppe</h3>
+						<el-input v-if="groups.length > 6" v-model="groupQuery" clearable
+							class="mb-2 shrink-0" placeholder="Gruppe suchen" aria-label="Gruppe suchen" />
+						<div class="min-h-0 overflow-y-auto overscroll-contain">
+							<button v-for="option in groupOptions" :key="option.value" type="button"
+								class="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left hover:bg-bg"
+								:class="{ 'bg-primary-soft text-primary': groupFilter === option.value }"
+								:aria-pressed="groupFilter === option.value"
+								@click="groupFilter = option.value">
+								<span class="[overflow-wrap:anywhere]">{{ option.label }}</span>
+								<el-icon v-if="groupFilter === option.value"><Check /></el-icon>
+							</button>
+							<p v-if="!groupOptions.length" class="p-3 text-sm text-muted">Keine Gruppe gefunden</p>
+						</div>
+					</template>
+					<template #footer>
+						<el-button round :disabled="!hasFilters && !groupQuery" @click="resetFilters">Zurücksetzen</el-button>
+						<el-button round type="primary" @click="filterOpen = false">Fertig</el-button>
+					</template>
+				</el-dialog>
+
 				<div ref="rowScroller" class="list-scroll" tabindex="0" role="region"
-                    aria-label="Listeneinträge" @scroll.passive="updateHeader">
+                    aria-label="Listeneinträge">
                 <div
                     v-if="!list?.todo && !openItems.length && !doneItems.length"
 					class="g-empty"
@@ -237,62 +263,7 @@
 
 				<div v-else>
 					<section v-if="list?.todo || openItems.length">
-						<div
-							class="mb-3 flex items-center justify-between gap-3"
-						>
-							<h2
-								class="text-sm font-semibold uppercase tracking-wide text-muted"
-							>
-								{{ list?.todo ? "Aufgaben" : "Offen" }}
-							</h2>
-
-							<div class="flex items-center gap-3">
-								<span class="text-sm text-muted">
-									{{ displayedRows.length }} Einträge
-								</span>
-
-								<el-dropdown
-									trigger="click"
-									@command="selectedSort = $event"
-								>
-									<el-button
-										circle
-										size="default"
-										plain
-										title="Sortieren"
-									>
-										<el-icon>
-											<Sort />
-										</el-icon>
-									</el-button>
-
-									<template #dropdown>
-										<el-dropdown-menu>
-											<el-dropdown-item
-												command="created_desc"
-											>
-												Neueste zuerst
-											</el-dropdown-item>
-											<el-dropdown-item
-												command="created_asc"
-											>
-												Älteste zuerst
-											</el-dropdown-item>
-											<el-dropdown-item command="title_asc">
-												A–Z
-											</el-dropdown-item>
-											<el-dropdown-item
-												command="title_desc"
-											>
-												Z–A
-											</el-dropdown-item>
-										</el-dropdown-menu>
-									</template>
-								</el-dropdown>
-							</div>
-						</div>
-
-						<ListRows :list="list" :items="displayedRows" :groups="groups"
+						<ListRows :list="list" :items="displayedRows" :groups="groups" :group-toolbar="groupToolbar"
                             :filter="groupFilter" :status="selectedFilter" :editable="can(PERM.LIST_EDIT) && can(PERM.ITEM_RENAME)"
                             @updated="applyGroupChange" v-slot="{ item }">
                             <div
@@ -386,7 +357,7 @@
                         </el-button>
                     </section>
 
-                    <section v-if="!list?.todo && doneItems.length" class="mt-6">
+                    <section v-if="!list?.todo && doneItems.length"  :class="{ 'mt-6': openItems.length }">
 						<div
 							class="mb-3 flex items-center justify-between gap-3"
 						>
@@ -550,6 +521,7 @@
 					class="max-w-[420px]"
 					align-center
 				>
+					<CreatedAt :value="item?.createdAt" detailed class="mb-2 block" />
 					<el-form label-position="top">
 						<el-form-item label="Bezeichnung">
 							<el-input
@@ -637,10 +609,10 @@
 .open-stat { background: var(--g-primary-soft); }
 .list-page, .list-panels { height: 100%; min-height: 0; }
 .list-panels, .list-body { display: flex; flex-direction: column; }
-.list-panels { gap: 12px; }
+.list-panels { gap: var(--panel-gap); }
 .list-body, .list-scroll { min-height: 0; flex: 1 1 0; }
 .list-entry { max-height: 48%; overflow-y: auto; flex: none; }
-.list-body > :deep(.el-select), .list-filters { flex: none; }
+
 .list-scroll {
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -648,8 +620,6 @@
     padding-inline: 4px;
     margin-inline: -4px;
 }
-/* Keep a short return path when the larger viewport would reset scrollTop. */
-.has-scroll .list-scroll > :first-child { min-height: calc(100% + 36px); }
 .list-summary { margin-top: 16px; }
 .is-compact header { padding-block: 6px; }
 .is-compact .list-summary { margin-top: 4px; }
@@ -663,23 +633,19 @@
     .is-compact .list-stats { display: grid; max-height: 0; margin-top: 0; }
 }
 @media (max-width: 640px), (max-height: 760px) {
-    .list-page { padding: 8px; }
-    .list-panels { gap: 8px; }
     .list-panels .g-panel { padding: 10px 12px; }
     .list-summary, .list-stats { margin-top: 8px; }
     .list-stats > div { padding-block: 5px; }
-    .list-body > .mb-4, .list-body > :deep(.el-select) { margin-bottom: 8px; }
-    .list-filters { gap: 4px; }
+    .list-body > .mb-4 { margin-bottom: 8px; }
 }
 @media (max-height: 560px) {
     .list-page header { padding-block: 2px; }
-    .list-summary > :first-child, .list-stats, .is-compact .list-stats, .g-page-sub { display: none; }
+    .summary-toggle, .list-summary > :first-child, .list-stats, .is-compact .list-stats, .g-page-sub { display: none; }
     .list-summary { margin-top: 0; }
-    .list-body { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-auto-flow: column; gap: 4px; }
+    .list-body { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
+    .list-toolbar { grid-column: 2; }
     .list-entry { max-height: 22dvh; min-width: 0; }
-    .list-body > :deep(.el-select) { width: 120px; }
-    .list-scroll { grid-row: 2; grid-column: 1 / 4; }
-    .list-filters { flex-wrap: nowrap; }
+    .list-scroll { grid-row: 2; grid-column: 1 / -1; }
     .filter-chip { padding-inline: 5px; }
 }
 .list-progress {
@@ -730,6 +696,10 @@
 
 <script setup>
 import TodoMeta from "@/components/TodoMeta.vue";
+import { compactHeader } from "@/composables/listFocus";
+import FocusToggle from "@/components/FocusToggle.vue";
+import SortMenu from "@/components/SortMenu.vue";
+import CreatedAt from "@/components/CreatedAt.vue";
 import ListRows from "@/components/ListRows.vue";
 import TodoFields from "@/components/TodoFields.vue";
 import { ref, computed, onMounted, onBeforeUnmount, watch } from "vue";
@@ -885,6 +855,7 @@ const renameListTitle = ref("");
 const renameItemTitle = ref("");
 const renameLoading = ref(false);
 
+const groupToolbar = ref(null);
 const groupFilter = ref("*");
 const groups = computed(() => [...new Set([
     ...Object.keys(list.value?.groupNotes ?? {}),
@@ -944,16 +915,8 @@ const progressPercent = computed(() => {
 
 const selectedFilter = ref("all");
 const rowScroller = ref(null);
-const compactHeader = ref(false);
-
-function updateHeader(event) {
-    const top = event.currentTarget.scrollTop;
-    if (top >= 36) compactHeader.value = true;
-    else if (top <= 1) compactHeader.value = false;
-}
 
 watch([groupFilter, selectedFilter], () => {
-    compactHeader.value = false;
     if (rowScroller.value) rowScroller.value.scrollTop = 0;
 });
 const selectedSort = ref("created_desc");
@@ -963,6 +926,35 @@ const filterOptions = [
 	{ label: "Offen", value: "open" },
 	{ label: "Erledigt", value: "checked" }
 ];
+
+const filterOpen = ref(false);
+const groupQuery = ref("");
+const hasFilters = computed(() => selectedFilter.value !== "all" || groupFilter.value !== "*");
+const groupOptions = computed(() => {
+	const query = groupQuery.value.trim().toLowerCase();
+	return [
+		{ label: "Alle Gruppen", value: "*" },
+		{ label: "Ohne Gruppe", value: "-" },
+		...groups.value.map(label => ({ label, value: "g:" + label }))
+	].filter(option => option.label.toLowerCase().includes(query));
+});
+const filterSummary = computed(() => {
+	const status = selectedFilter.value === "all" ? "" : filterOptions.find(o => o.value === selectedFilter.value)?.label;
+	const group = groupFilter.value === "-" ? "Ohne Gruppe" : groupFilter.value.slice(2);
+	return [status, group].filter(Boolean).join(" · ") || (list.value?.todo ? "Aufgaben" : "Einträge");
+});
+
+function selectStatus(value) {
+	selectedFilter.value = value;
+	if (value === "checked") showDone.value = true;
+	if (!list.value?.todo) filterOpen.value = false;
+}
+
+function resetFilters() {
+	selectedFilter.value = "all";
+	groupFilter.value = "*";
+	groupQuery.value = "";
+}
 
 const showAddDetails = ref(false);
 

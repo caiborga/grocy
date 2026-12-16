@@ -3,13 +3,6 @@
         <li v-for="item in items" :key="item.id"><slot :item="item" /></li>
     </ul>
     <div v-else ref="board" class="space-y-3" @keydown.esc="cancelDrag">
-        <button v-if="editable" type="button" class="new-group plus-label" data-new-group
-            :class="{ 'drop-target': target?.create }" @click="createGroup([])">
-            <el-icon><Plus /></el-icon> Neue Gruppe
-        </button>
-        <p v-if="editable && items.length" class="text-xs text-muted">
-            Am Griff ziehen oder tippen. Zwei Aufgaben ohne Gruppe kannst du aufeinanderziehen.
-        </p>
         <p v-if="!sections.length" class="g-empty text-sm text-muted">
             {{ list.stats.total ? "Keine Aufgaben für diesen Filter" : "Füge oben deine erste Aufgabe hinzu." }}
         </p>
@@ -48,6 +41,13 @@
                 </p>
             </template>
         </section>
+        <Teleport v-if="editable && groupToolbar" :to="groupToolbar">
+            <el-button circle plain data-new-group
+                title="Neue Gruppe" aria-label="Neue Gruppe"
+                :class="{ 'ring-2 ring-primary ring-offset-2': target?.create }" @click="createGroup([])">
+                <el-icon :size="16"><FolderAdd /></el-icon>
+            </el-button>
+        </Teleport>
         <Teleport to="body">
             <div v-if="drag" class="drag-preview" :style="{ left: previewX + 'px', top: drag.y + 'px' }">
                 {{ target?.pair || target?.create ? "Neue Gruppe" : target ? target.name || "Ohne Gruppe" : drag.title }}
@@ -57,6 +57,7 @@
             width="92%" class="max-w-[420px]" align-center append-to-body>
             <template v-if="moving">
                 <p class="mb-3 truncate font-semibold">{{ moving.title }}</p>
+                <p class="mb-2 text-sm text-muted">Ziehe zwei Aufgaben ohne Gruppe am Griff aufeinander, um sie zu gruppieren.</p>
                 <button type="button" class="choice" @click="createGroup([moving.id])">＋ Neue Gruppe</button>
                 <div class="max-h-[45dvh] overflow-y-auto">
                     <button v-for="name in ['', ...groups]" :key="name" type="button" class="choice"
@@ -88,7 +89,7 @@ import { computed, onBeforeUnmount, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { listService } from "@/services/listService";
 
-const props = defineProps(["list", "items", "groups", "filter", "status", "editable"]);
+const props = defineProps(["list", "items", "groups", "filter", "status", "editable", "groupToolbar"]);
 const emit = defineEmits(["updated"]);
 const folded = ref(new Set());
 const board = ref(null);
@@ -219,11 +220,11 @@ function track(event) {
 function hitTest(x, y) {
     const el = document.elementFromPoint(x, y);
     target.value = null;
-    if (!el || !board.value?.contains(el)) return;
-    if (el.closest("[data-new-group]")) {
+    if (props.groupToolbar?.contains(el) && el.closest("[data-new-group]")) {
         target.value = { create: true };
         return;
     }
+    if (!el || !board.value?.contains(el)) return;
     const name = el.closest("[data-group]")?.dataset.group;
     if (name == null) return;
     const other = el.closest("[data-item]")?.dataset.item;
@@ -278,11 +279,8 @@ onBeforeUnmount(cancelDrag);
 </script>
 
 <style scoped>
-.new-group, .choice {
+.choice {
     @apply flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left font-semibold text-primary hover:bg-primary-soft disabled:opacity-50;
-}
-.new-group {
-    @apply justify-center border border-dashed border-primary/40;
 }
 .group-heading {
     @apply flex items-center gap-2 rounded-xl bg-primary-soft px-3 text-primary-deep;

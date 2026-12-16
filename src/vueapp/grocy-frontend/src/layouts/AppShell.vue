@@ -1,5 +1,5 @@
 <template>
-	<div class="app-shell" :class="{ 'app-shell--authed': showNav, 'app-shell--panels': ['/households', '/lists', '/recipes'].includes(route.path) || route.path.startsWith('/lists/') }">
+	<div class="app-shell" :class="{ 'app-shell--authed': showNav, 'app-shell--panels': panelPage }">
 		<header v-if="showNav" class="app-topbar">
 			<div class="app-topbar-inner">
 				<div class="topbar-left">
@@ -53,11 +53,7 @@
 						v-if="activeHousehold"
 						type="button"
 						class="activity-btn"
-						:aria-label="
-							hasUnread
-								? `Änderungen anzeigen (${unreadCount} neu)`
-								: 'Änderungen anzeigen'
-						"
+						:title="activityLabel" :aria-label="activityLabel"
 						@click="openActivity"
 					>
 						<el-icon :size="18">
@@ -86,7 +82,7 @@
 						<span class="user-name">{{ me.name }}</span>
 					</div>
 
-					<RouterLink to="/settings" class="activity-btn" aria-label="Einstellungen" title="Einstellungen">
+					<RouterLink to="/settings" class="activity-btn" aria-label="Einstellungen, Impressum und Datenschutz" title="Einstellungen, Impressum und Datenschutz">
                         <el-icon :size="19"><Setting /></el-icon>
                     </RouterLink>
 
@@ -107,11 +103,7 @@
 					v-if="activeHousehold"
 					type="button"
 					class="activity-btn activity-btn--mobile-top"
-					:aria-label="
-						hasUnread
-							? `Änderungen anzeigen (${unreadCount} neu)`
-							: 'Änderungen anzeigen'
-					"
+					:title="activityLabel" :aria-label="activityLabel"
 					@click="openActivity"
 				>
 					<el-icon :size="18">
@@ -143,11 +135,13 @@
 			</div>
 			<!-- Keep pending writes, undo actions and filters scoped to their original list. -->
 			<RouterView :key="route.path.startsWith('/lists/') ? route.path : undefined" />
+			<LegalFooter v-if="!showNav && !route.meta.hasLegalFooter" class="shell-footer" />
 		</main>
 
 		<nav
 			v-if="showNav"
 			class="mobile-nav"
+			:class="{ 'labels-hidden': labelsHidden }"
 			aria-label="Mobile Navigation"
 		>
 			<div class="mobile-nav-inner">
@@ -156,24 +150,30 @@
 					:key="item.to"
 					:to="item.to"
 					class="mobile-link"
-                    :aria-label="item.to === '/settings' ? 'Einstellungen' : item.label"
+					:aria-label="item.to === '/settings' ? 'Konto, Einstellungen, Impressum und Datenschutz' : item.label"
+					:aria-current="isActive(item.to) ? 'page' : undefined"
 					:class="{ 'mobile-link--active': isActive(item.to) }"
 				>
 					<el-icon :size="22">
 						<component :is="item.icon" />
 					</el-icon>
-					<span>{{ item.label }}</span>
+					<span class="mobile-label">{{ item.label }}</span>
 				</RouterLink>
 
 				<button
 					type="button"
 					class="mobile-link mobile-link--danger"
+					aria-label="Abmelden"
 					@click="logout"
 				>
 					<el-icon :size="22">
 						<SwitchButton />
 					</el-icon>
-					<span>Abmelden</span>
+					<span class="mobile-label">Abmelden</span>
+				</button>
+				<button type="button" class="label-toggle" :title="labelAction" :aria-label="labelAction"
+					@click="labelsHidden = !labelsHidden">
+					<el-icon :size="18"><ArrowUp v-if="labelsHidden" /><ArrowDown v-else /></el-icon>
 				</button>
 			</div>
 		</nav>
@@ -254,6 +254,7 @@
 </template>
 
 <script setup>
+import LegalFooter from "@/components/LegalFooter.vue";
 import BrandMark from "@/components/BrandMark.vue";
 import MagicCursorTrail from "@/components/MagicCursorTrail.vue";
 import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue";
@@ -268,6 +269,7 @@ import {
 	View
 } from "@element-plus/icons-vue";
 
+import { compactHeader } from "@/composables/listFocus";
 import { useHouseholdStore } from "@/stores/householdStore";
 import { useUserStore } from "@/stores/userStore";
 import { useActivityStore } from "@/stores/activityStore";
@@ -276,6 +278,7 @@ import { authService } from "@/services/authService";
 import { Role } from "@/models/Role";
 
 const route = useRoute();
+const panelPage = computed(() => route.name === 'recipes' || route.name === 'households' || route.path === '/lists' || route.path.startsWith('/lists/'));
 const router = useRouter();
 
 const userStore = useUserStore();
@@ -287,6 +290,10 @@ const { activeHousehold } = storeToRefs(householdStore);
 const { unreadCount, events, loading: activityLoading, hasUnread, hasMore, loadingMore } =
 	storeToRefs(activityStore);
 
+const activityLabel = computed(() => {
+	const name = activeHousehold.value?.name ?? "Haushalt";
+	return `Änderungen in ${name}${hasUnread.value ? ` (${unreadCount.value} neu)` : ""}`;
+});
 const activityOpen = ref(false);
 watch(activityOpen, open => { activityStore.panelOpen = open; }, { flush: 'sync' });
 
@@ -370,6 +377,19 @@ const navItems = [
 	{ label: "Haushalte", to: "/households" },
 	{ label: "Rezepte", to: "/recipes" }
 ];
+
+const normalLabelsHidden = ref(sessionStorage.getItem("listfairy.hideNavLabels") === "true");
+const focusLabelsHidden = ref(sessionStorage.getItem("listfairy.hideFocusLabels") !== "false");
+const labelsHidden = computed({
+	get: () => isActive("/lists") && compactHeader.value ? focusLabelsHidden.value : normalLabelsHidden.value,
+	set: hidden => {
+		if (isActive("/lists") && compactHeader.value) focusLabelsHidden.value = hidden;
+		else normalLabelsHidden.value = hidden;
+	}
+});
+const labelAction = computed(() => labelsHidden.value ? "Menübeschriftungen einblenden" : "Menübeschriftungen ausblenden");
+watch(normalLabelsHidden, hidden => sessionStorage.setItem("listfairy.hideNavLabels", String(hidden)));
+watch(focusLabelsHidden, hidden => sessionStorage.setItem("listfairy.hideFocusLabels", String(hidden)));
 
 const navItemsMobile = [
 	{ label: "Liste", to: "/lists", icon: "List" },
@@ -517,6 +537,11 @@ async function logout() {
 .activity-new { color: #704660; }
 .activity-more { display: block; margin: 16px auto; padding: 10px 16px; border: 0; border-radius: .75rem; background: #f1ebef; color: #583149; cursor: pointer; }
 .activity-more:disabled { opacity: .6; cursor: wait; }
+.shell-footer {
+	margin-top: 0;
+	padding: 14px 12px max(16px, env(safe-area-inset-bottom));
+}
+
 .app-shell {
 	min-height: 100vh;
 }
@@ -537,19 +562,9 @@ async function logout() {
 
 .app-shell--panels .mobile-nav {
 	position: static;
-	margin: 0 1rem max(0.75rem, env(safe-area-inset-bottom));
+	margin: 0 8px max(0.75rem, env(safe-area-inset-bottom));
 }
 
-@media (max-width: 400px) {
-    .app-shell--panels .mobile-nav {
-        margin-inline: 8px;
-    }
-
-    .app-shell--panels .mobile-link {
-        min-width: 0;
-        padding-inline: 2px;
-    }
-}
 
 .app-shell--authed {
 	background:
@@ -816,7 +831,7 @@ async function logout() {
 }
 
 .app-main--nav {
-	padding-bottom: 5.5rem;
+	padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 
 .app-main--magic {
@@ -929,9 +944,9 @@ async function logout() {
 
 .mobile-nav {
 	position: fixed;
-	right: 1rem;
-	bottom: 1rem;
-	left: 1rem;
+	right: 8px;
+	bottom: max(0.75rem, env(safe-area-inset-bottom));
+	left: 8px;
 	z-index: 50;
 }
 
@@ -939,7 +954,7 @@ async function logout() {
 	display: flex;
 	align-items: center;
 	justify-content: space-around;
-	padding: 8px 6px;
+	padding: 4px;
 	border: 1px solid rgba(38, 33, 42, 0.08);
 	border-radius: 1.25rem;
 	background: rgba(255, 255, 255, 0.92);
@@ -949,11 +964,13 @@ async function logout() {
 
 .mobile-link {
 	display: flex;
-	min-width: 64px;
+	flex: 1 1 0;
 	flex-direction: column;
+	min-width: 44px;
+	min-height: var(--nav-link-height, 56px);
+	justify-content: center;
 	align-items: center;
-	gap: 2px;
-	padding: 8px 10px;
+	padding: 0;
 	border: none;
 	border-radius: 0.9rem;
 	background: transparent;
@@ -967,7 +984,39 @@ async function logout() {
 		color 0.15s ease;
 }
 
-.mobile-link--active {
+.mobile-label {
+	line-height: 16px;
+	max-height: var(--nav-label-height, 16px);
+	opacity: var(--nav-label-opacity, 1);
+	overflow: hidden;
+	font-size: clamp(9px, 2.8vw, 11px);
+}
+
+.label-toggle {
+	display: grid;
+	place-items: center;
+	flex: 0 0 44px;
+	height: 44px;
+	color: var(--g-primary);
+	border-left: 1px solid var(--g-border);
+}
+
+.mobile-nav.labels-hidden {
+	--nav-label-height: 0px;
+	--nav-label-opacity: 0;
+	--nav-link-height: 44px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.mobile-link {
+		transition: min-height 160ms ease, background 150ms ease, color 150ms ease;
+	}
+	.mobile-label {
+		transition: max-height 160ms ease, opacity 120ms ease;
+	}
+}
+
+.mobile-link--active, .mobile-link:focus-visible {
 	background: #f4ebf0;
 	color: #704660;
 }
