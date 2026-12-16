@@ -853,9 +853,9 @@ async function logout() {
 
 .app-main--magic::before {
 	background:
-		radial-gradient(ellipse 75% 65% at 0% 19%, #ebd5e5, transparent),
-		radial-gradient(ellipse 70% 66% at 100% 80%, #f4e3cd, transparent),
-		linear-gradient(145deg, #f7eff4, #faf5ed);
+		radial-gradient(ellipse 75% 65% at 0% 19%, #ded3da, transparent),
+		radial-gradient(ellipse 70% 66% at 100% 80%, #e5ded6, transparent),
+		linear-gradient(145deg, #f1edf0, var(--g-bg));
 	content: "";
 }
 
@@ -869,7 +869,7 @@ async function logout() {
 	position: absolute;
 	inset: 0;
 	background:
-		radial-gradient(circle, #fff9db 0.8px, transparent 1.5px) 0 0 / 47px 59px,
+		radial-gradient(circle, #faf6f0 0.8px, transparent 1.5px) 0 0 / 47px 59px,
 		radial-gradient(circle, #fff 1px, transparent 1.6px) 17px 31px / 83px 97px;
 }
 
@@ -879,26 +879,26 @@ async function logout() {
 	inset: -6%;
 	opacity: var(--magic-glow);
 	background:
-		radial-gradient(ellipse 52% 42% at 15% 50%, transparent 58%, rgb(255 243 204 / calc(0.6 * var(--magic-detail))) 59%, transparent 60%),
-		radial-gradient(ellipse 48% 58% at 88% 55%, transparent 63%, rgb(255 225 250 / calc(0.533333 * var(--magic-detail))) 64%, transparent 65%),
-		radial-gradient(ellipse 48% 22% at 10% 62%, #ffe795, transparent 85%),
-		radial-gradient(ellipse 46% 43% at 96% 21%, #ffadca, transparent 86%),
-		radial-gradient(ellipse 48% 38% at 80% 92%, #77e7e8, transparent 82%),
-		radial-gradient(ellipse 40% 60% at 3% 95%, #d457a9, transparent 90%),
-		linear-gradient(135deg, #6642ac, #ca86ee 31%, #ffe0ca 52%, #cb79cc 70%, #543bad);
+		radial-gradient(ellipse 52% 42% at 15% 50%, transparent 58%, rgb(250 246 240 / calc(0.22 * var(--magic-detail))) 59%, transparent 60%),
+		radial-gradient(ellipse 48% 58% at 88% 55%, transparent 63%, rgb(233 220 228 / calc(0.2 * var(--magic-detail))) 64%, transparent 65%),
+		radial-gradient(ellipse 48% 22% at 10% 62%, #d5c9bf, transparent 85%),
+		radial-gradient(ellipse 46% 43% at 96% 21%, #b59dab, transparent 86%),
+		radial-gradient(ellipse 48% 38% at 80% 92%, #928e99, transparent 82%),
+		radial-gradient(ellipse 40% 60% at 3% 95%, #805e73, transparent 90%),
+		linear-gradient(135deg, var(--g-primary-deep), var(--g-primary) 31%, #ad98a3 52%, #846b7b 70%, #514753);
 }
 
 @media (max-width: 767px) {
 	.app-main--magic :deep(.g-panel) {
-		box-shadow: 0 0 12px rgb(255 227 165 / var(--magic-halo)), 0 4px 16px #58314912;
+		box-shadow: 0 0 12px rgb(112 70 96 / calc(0.24 * var(--magic-halo))), 0 4px 16px #58314912;
 	}
 }
 
 .magic-background-stars span {
 	position: absolute;
 	aspect-ratio: 1;
-	color: #fffce5;
-	filter: drop-shadow(0 0 4px #fff7bf);
+	color: #faf7f3;
+	filter: drop-shadow(0 0 4px #f7f3ef80);
 	opacity: 0.85;
 }
 
@@ -915,7 +915,7 @@ async function logout() {
 	clip-path: polygon(50% 0, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0 50%, 40% 38%);
 }
 
-.magic-background-stars span:nth-child(3n) { color: #ffda7c; }
+.magic-background-stars span:nth-child(3n) { color: #e5d7ca; }
 .magic-background-stars span:nth-child(4n) { color: #fff; }
 
 @media (prefers-reduced-motion: no-preference) {
