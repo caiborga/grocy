@@ -29,6 +29,7 @@
 				</dl>
 			</section>
 
+			<PasswordSettings v-if="me" :key="me.id" :email="me.email" />
 
 			<section class="g-panel" aria-labelledby="legal-heading">
 				<h2 id="legal-heading" class="font-display text-lg font-bold text-ink">Rechtliches</h2>
@@ -120,6 +121,7 @@ import { useUserStore } from "@/stores/userStore";
 import { useHouseholdStore } from "@/stores/householdStore";
 import { User } from "@element-plus/icons-vue";
 import LegalFooter from "@/components/LegalFooter.vue";
+import PasswordSettings from "@/components/PasswordSettings.vue";
 import MagicDust from "@/components/MagicDust.vue";
 
 const router = useRouter();

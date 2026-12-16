@@ -54,6 +54,15 @@ public class AuthSessionService {
     }
 
     @Transactional
+    public void revokeOthers(UserEntity user, String currentJti) {
+        String currentHash = TokenHashes.sha256Hex(currentJti);
+        OffsetDateTime now = OffsetDateTime.now();
+        sessionRepository.findByUserAndRevokedAtIsNull(user).stream()
+                .filter(session -> !currentHash.equals(session.getJtiHash()))
+                .forEach(session -> session.setRevokedAt(now));
+    }
+
+    @Transactional
     public void revokeAll(UserEntity user) {
         sessionRepository.revokeAllForUser(user, OffsetDateTime.now());
     }

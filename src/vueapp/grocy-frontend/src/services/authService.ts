@@ -36,6 +36,10 @@ export const authService = {
 		return api.post("/auth/forgot-password", { email });
 	},
 
+	async changePassword(currentPassword: string, newPassword: string) {
+		return api.post("/auth/change-password", { currentPassword, newPassword });
+	},
+
 	async resetPassword(token: string, password: string) {
 		return api.post("/auth/reset-password", { token, password });
 	},

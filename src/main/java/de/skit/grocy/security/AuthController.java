@@ -3,6 +3,7 @@ package de.skit.grocy.security;
 import de.skit.grocy.security.dto.LoginRequest;
 import de.skit.grocy.security.dto.LoginResponse;
 import de.skit.grocy.security.dto.AuthMessageResponse;
+import de.skit.grocy.security.dto.ChangePasswordRequest;
 import de.skit.grocy.security.dto.ForgotPasswordRequest;
 import de.skit.grocy.security.dto.RegisterRequest;
 import de.skit.grocy.security.dto.RegisterResponse;
@@ -14,6 +15,8 @@ import de.skit.grocy.user.dto.UserResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -95,6 +98,14 @@ public class AuthController {
     public ResponseEntity<AuthMessageResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         authService.requestPasswordReset(request);
         return ResponseEntity.ok(new AuthMessageResponse("Falls der Account existiert, wurde eine E-Mail versendet."));
+    }
+
+    @PostMapping("/change-password")
+    public AuthMessageResponse changePassword(@AuthenticationPrincipal UserPrincipal principal,
+            @RequestAttribute(JwtAuthFilter.JTI_ATTRIBUTE) String jti,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(principal, jti, request);
+        return new AuthMessageResponse("Passwort wurde geändert.");
     }
 
     @PostMapping("/reset-password")

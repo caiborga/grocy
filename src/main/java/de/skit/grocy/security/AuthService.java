@@ -18,6 +18,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import de.skit.grocy.mail.MailProperties;
 import de.skit.grocy.mail.MailService;
+import de.skit.grocy.security.dto.ChangePasswordRequest;
 import de.skit.grocy.security.dto.ForgotPasswordRequest;
 import de.skit.grocy.security.dto.RegisterRequest;
 import de.skit.grocy.security.dto.RegisterResponse;
@@ -167,6 +168,24 @@ public class AuthService {
                     String token = tokenService.createToken(user, AuthTokenType.PASSWORD_RESET, PASSWORD_RESET_TTL);
                     mailService.sendPasswordResetMail(user.getEmail(), buildLink("/reset-password", token));
                 });
+    }
+
+    @Transactional
+    public void changePassword(UserPrincipal principal, String jti, ChangePasswordRequest request) {
+        UserEntity user = userRepository.lockActiveById(principal.getUser().getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("Das aktuelle Passwort ist falsch.");
+        }
+        if (request.newPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Das neue Passwort darf höchstens 72 UTF-8-Bytes lang sein.");
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("Das neue Passwort muss sich vom aktuellen unterscheiden.");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        tokenService.invalidateUnused(user, AuthTokenType.PASSWORD_RESET);
+        authSessionService.revokeOthers(user, jti);
     }
 
     @Transactional

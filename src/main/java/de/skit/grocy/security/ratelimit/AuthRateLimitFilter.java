@@ -85,6 +85,9 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         if (path == null) {
             return null;
         }
+        if (path.equals("/api/auth/change-password")) {
+            return new Limit("change-password", 10, Duration.ofMinutes(10));
+        }
         if (path.equals("/api/auth/login")) {
             return new Limit("login", 10, Duration.ofMinutes(10));
         }

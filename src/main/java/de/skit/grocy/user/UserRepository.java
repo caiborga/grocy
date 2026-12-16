@@ -10,6 +10,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface UserRepository extends JpaRepository<UserEntity, UUID> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from UserEntity u where u.id = :id and u.deletedAt is null")
+    Optional<UserEntity> lockActiveById(@Param("id") UUID id);
+
     Optional<UserEntity> findByEmail(String email);
 
     boolean existsByEmail(String email);
