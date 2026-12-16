@@ -98,6 +98,28 @@ Placeholders only: `.env.example`. Do not put real passwords or JWT values into 
 
 Issues, pull requests, and ideas are welcome.
 
+## Rezeptsammlungen
+
+Unter Rezepte öffnet das Plus die Auswahl „Neues Rezept“ oder „Neuer Ordner“.
+Ein neuer Ordner auf der obersten Ebene ist privat. Im geöffneten Ordner legt
+man über dasselbe Plus Unterordner und Rezepte an. Über „Kopieren oder einordnen“ entstehen
+unabhängige Kopien im Haushalt oder einer anderen Sammlung. Innerhalb derselben
+Sammlung ändert sich nur der Ordner.
+
+Plattformadmins aus `APP_ADMIN_EMAILS` verwalten unter Statistik zentrale Sammlungen
+und deren E-Mail-Freigaben. Lokal sehen alle mit Rezeptleserecht zentrale Sammlungen.
+Bei aktivem `prod` oder ohne `local` braucht auch ein Admin zum Lesen eine Freigabe
+für seine bestätigte E-Mail-Adresse. Private Sammlungen sehen nur ihre Eigentümer.
+Ein Entzug gilt ab der nächsten Anfrage. Bereits erstellte Kopien und Listeneinträge bleiben erhalten.
+
+Optional importiert das Backend beim Start eine zentrale Sammlung aus
+`private-cookbook/recipes.json` oder `APP_COOKBOOK_PATH`. Das Format zeigt
+`src/test/resources/cookbook.json`. Die Datei bleibt außerhalb von Git und Docker-Image.
+Für Docker zum ersten Start unter `/app/private-cookbook/recipes.json` schreibgeschützt
+einbinden. Jeder eindeutige `key` wird einmal importiert. Danach ist die Datei entbehrlich.
+Die Datenbank speichert auch die Zutaten und Schritte. Bei älteren PostgreSQL-Datenbanken
+benötigt der erste Start ALTER-Rechte für die Tabelle recipes.
+
 ## License
 
 This project is currently private / work in progress. A license may be added later.

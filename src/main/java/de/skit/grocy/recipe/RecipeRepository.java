@@ -10,6 +10,9 @@ public interface RecipeRepository extends JpaRepository<RecipeEntity, UUID> {
 
     Optional<RecipeEntity> findByIdAndHouseholdId(UUID id, UUID householdId);
 
+    List<RecipeEntity> findByCollectionIdIn(List<UUID> ids);
+    Optional<RecipeEntity> findByIdAndCollectionIdIn(UUID id, List<UUID> ids);
+    long countByCollectionId(UUID collectionId);
     long countByHouseholdId(UUID householdId);
 
     void deleteByHouseholdId(UUID householdId);

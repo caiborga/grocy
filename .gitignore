@@ -43,3 +43,5 @@ docker-compose.yml
 grocy_1.0.1.tar
 grocy_1.0.0.tar
 docs/PRODUCTION_CHECKLIST.md
+
+/private-cookbook/

@@ -19,5 +19,6 @@ public record Recipe(
     List<RecipeIngredient> ingredients,
     List<RecipeStep> steps,
     OffsetDateTime createdAt,
-    OffsetDateTime updatedAt) {
+    OffsetDateTime updatedAt,
+    UUID collectionId, String folder) {
 }

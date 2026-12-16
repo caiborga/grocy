@@ -1,0 +1,25 @@
+{
+  "key": "test",
+  "name": "Testbuch",
+  "recipes": [
+    {
+      "title": "Testbrot",
+      "description": "100 g Mehl",
+      "baseServings": 1,
+      "ingredients": [
+        {
+          "name": "Mehl",
+          "quantity": 100,
+          "unitText": "g",
+          "sortIndex": 0
+        }
+      ],
+      "steps": [
+        {
+          "instruction": "Kneten",
+          "sortIndex": 0
+        }
+      ]
+    }
+  ]
+}

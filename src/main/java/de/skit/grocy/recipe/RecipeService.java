@@ -1,5 +1,8 @@
 package de.skit.grocy.recipe;
 
+import de.skit.grocy.cookbook.CollectionAccess;
+import de.skit.grocy.cookbook.RecipeCollection;
+import java.util.stream.Stream;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -29,6 +32,7 @@ import jakarta.transaction.Transactional;
 @Service
 public class RecipeService {
 
+    private final CollectionAccess collectionAccess;
     private final HouseholdRepository householdRepository;
     private final RecipeRepository recipeRepository;
     private final ListRepository listRepository;
@@ -41,7 +45,8 @@ public class RecipeService {
             ListRepository listRepository,
             ItemRepository itemRepository,
             ListActivityService listActivityService,
-            HouseholdAuthorizationService householdAuth) {
+            HouseholdAuthorizationService householdAuth, CollectionAccess collectionAccess) {
+        this.collectionAccess = collectionAccess;
         this.householdRepository = householdRepository;
         this.recipeRepository = recipeRepository;
         this.listRepository = listRepository;
@@ -58,72 +63,20 @@ public class RecipeService {
         HouseholdEntity household = householdRepository.findById(householdId)
                 .orElseThrow(() -> new NotFoundException("Nicht gefunden"));
 
-        RecipeEntity recipe = new RecipeEntity();
-
-        List<IngredientEntity> ingredients = dto.ingredients().stream().map(i -> {
-            IngredientEntity ingredient = new IngredientEntity();
-            ingredient.setRecipe(recipe);
-            ingredient.setName(i.name());
-            ingredient.setQuantity(i.quantity());
-            ingredient.setUnitText(i.unitText());
-            ingredient.setSortIndex(i.sortIndex());
-            return ingredient;
-        }).toList();
-
-        List<StepEntity> steps = dto.steps().stream().map(i -> {
-            StepEntity step = new StepEntity();
-            step.setRecipe(recipe);
-            step.setInstruction(i.instruction());
-            step.setSortIndex(i.sortIndex());
-            return step;
-        }).toList();
-
+        RecipeEntity recipe = build(dto);
         recipe.setHousehold(household);
         recipe.setCreatedBy(user);
-        recipe.setTitle(dto.title());
-        recipe.setDescription(dto.description());
-        recipe.setBaseServings(dto.baseServings());
-        recipe.setPrepTimeMinutes(dto.prepTimeMinutes());
-        recipe.setIngredients(ingredients);
-        recipe.setSteps(steps);
-        recipeRepository.save(recipe);
-
-        return toDto(recipe);
+        return toDto(recipeRepository.save(recipe));
     }
 
-    public List<Recipe> getRecipes(UUID householdId, String sort, UserPrincipal principal) {
-        householdAuth.require(householdId, principal.getUser(), Permission.RECIPE_READ);
+    public static RecipeEntity build(RecipeCreate dto) {
+        RecipeEntity recipe = new RecipeEntity();
 
-        householdRepository.findById(householdId)
-                .orElseThrow(() -> new EntityNotFoundException("Household not found"));
-
-        List<RecipeEntity> recipes = recipeRepository.findByHouseholdId(householdId);
-        return recipes.stream().map(this::toDto).toList();
-
+        applyRecipe(recipe, dto);
+        return recipe;
     }
 
-    public Recipe getRecipe(UUID householdId, UUID recipeId, UserPrincipal principal) {
-        householdAuth.require(householdId, principal.getUser(), Permission.RECIPE_READ);
-        householdRepository.findById(householdId)
-                .orElseThrow(() -> new EntityNotFoundException("Household not found"));
-
-        RecipeEntity recipe = recipeRepository.findByIdAndHouseholdId(recipeId, householdId)
-                .orElseThrow(() -> new EntityNotFoundException("Recipe not found"));
-
-        return toDto(recipe);
-    }
-
-    @Transactional
-    public Recipe updateRecipe(UUID householdId, UUID recipeId, RecipeCreate dto,
-            UserPrincipal principal) {
-
-        householdAuth.require(householdId, principal.getUser(), Permission.RECIPE_EDIT);
-        householdRepository.findById(householdId)
-                .orElseThrow(() -> new EntityNotFoundException("Household not found"));
-
-        RecipeEntity recipe = recipeRepository.findByIdAndHouseholdId(recipeId, householdId)
-                .orElseThrow(() -> new EntityNotFoundException("Recipe not found"));
-
+    private static void applyRecipe(RecipeEntity recipe, RecipeCreate dto) {
         recipe.setTitle(dto.title());
         recipe.setDescription(dto.description());
         recipe.setBaseServings(dto.baseServings());
@@ -148,17 +101,63 @@ public class RecipeService {
             step.setSortIndex(s.sortIndex());
             recipe.getSteps().add(step);
         });
+    }
 
+    private List<UUID> visibleIds(UserPrincipal principal) {
+        return collectionAccess.visible(principal).stream().map(RecipeCollection::getId).toList();
+    }
+
+    @Transactional
+    public List<Recipe> getRecipes(UUID householdId, String sort, UserPrincipal principal) {
+        householdAuth.require(householdId, principal.getUser(), Permission.RECIPE_READ);
+
+        householdRepository.findById(householdId)
+                .orElseThrow(() -> new EntityNotFoundException("Household not found"));
+
+        List<RecipeEntity> recipes = recipeRepository.findByHouseholdId(householdId);
+        return Stream.concat(recipes.stream(), recipeRepository.findByCollectionIdIn(visibleIds(principal)).stream())
+                .map(this::toDto).toList();
+
+    }
+
+    @Transactional
+    public Recipe getRecipe(UUID householdId, UUID recipeId, UserPrincipal principal) {
+        householdAuth.require(householdId, principal.getUser(), Permission.RECIPE_READ);
+        householdRepository.findById(householdId)
+                .orElseThrow(() -> new EntityNotFoundException("Household not found"));
+
+        return recipeRepository.findByIdAndHouseholdId(recipeId, householdId)
+                .or(() -> recipeRepository.findByIdAndCollectionIdIn(recipeId, visibleIds(principal)))
+                .map(this::toDto)
+                .orElseThrow(() -> new EntityNotFoundException("Recipe not found"));
+    }
+
+    @Transactional
+    public Recipe updateRecipe(UUID householdId, UUID recipeId, RecipeCreate dto,
+            UserPrincipal principal) {
+
+        RecipeEntity recipe = editable(householdId, recipeId, principal);
+
+        applyRecipe(recipe, dto);
         return toDto(recipe);
     }
 
     @Transactional
     public void deleteRecipe(UUID householdId, UUID recipeId, UserPrincipal principal) {
-        householdAuth.require(householdId, principal.getUser(), Permission.RECIPE_EDIT);
-        RecipeEntity recipe = recipeRepository.findByIdAndHouseholdId(recipeId, householdId)
-                .orElseThrow(() -> new EntityNotFoundException("Recipe not found"));
+        recipeRepository.delete(editable(householdId, recipeId, principal));
+    }
 
-        recipeRepository.delete(recipe);
+    private RecipeEntity editable(UUID householdId, UUID recipeId, UserPrincipal principal) {
+        householdAuth.require(householdId, principal.getUser(), Permission.RECIPE_READ);
+        var householdRecipe = recipeRepository.findByIdAndHouseholdId(recipeId, householdId);
+        if (householdRecipe.isPresent()) {
+            householdAuth.require(householdId, principal.getUser(), Permission.RECIPE_EDIT);
+            return householdRecipe.get();
+        }
+        RecipeEntity recipe = recipeRepository.findByIdAndCollectionIdIn(recipeId, visibleIds(principal))
+                .orElseThrow(() -> new EntityNotFoundException("Recipe not found"));
+        collectionAccess.writable(recipe.getCollection().getId(), principal);
+        return recipe;
     }
 
     @Transactional
@@ -166,8 +165,7 @@ public class RecipeService {
             UserPrincipal principal) {
 
         householdAuth.require(householdId, principal.getUser(), Permission.RECIPE_EDIT);
-        RecipeEntity recipe = recipeRepository.findByIdAndHouseholdId(recipeId, householdId)
-                .orElseThrow(() -> new EntityNotFoundException("Recipe not found"));
+        Recipe recipe = getRecipe(householdId, recipeId, principal);
 
         ListEntity list = listRepository.findById(dto.listId())
                 .orElseThrow(() -> new EntityNotFoundException("List not found"));
@@ -176,20 +174,20 @@ public class RecipeService {
             throw new EntityNotFoundException("List not found");
         }
 
-        double factor = (double) dto.servings() / recipe.getBaseServings();
+        double factor = (double) dto.servings() / recipe.baseServings();
 
-        List<ItemEntity> items = recipe.getIngredients().stream()
+        List<ItemEntity> items = recipe.ingredients().stream()
                 .map(ingredient -> {
                     ItemEntity item = new ItemEntity();
                     item.setList(list);
                     item.setHousehold(list.getHousehold());
                     item.setCreatedBy(principal.getUser());
-                    item.setTitle(ingredient.getName());
-                    item.setQuantity(scaleQuantity(ingredient.getQuantity(), factor));
-                    item.setUnitText(ingredient.getUnitText());
-                    item.setSourceRecipeId(recipe.getId());
-                    item.setSourceRecipeTitle(recipe.getTitle());
-                    item.setSortIndex(ingredient.getSortIndex());
+                    item.setTitle(ingredient.name());
+                    item.setQuantity(scaleQuantity(ingredient.quantity(), factor));
+                    item.setUnitText(ingredient.unitText());
+                    item.setSourceRecipeId(recipe.id());
+                    item.setSourceRecipeTitle(recipe.title());
+                    item.setSortIndex(ingredient.sortIndex());
                     return item;
                 })
                 .toList();
@@ -204,7 +202,7 @@ public class RecipeService {
                     null,
                     null,
                     items.size(),
-                    recipe.getTitle());
+                    recipe.title());
         }
 
         return items.size();
@@ -219,8 +217,9 @@ public class RecipeService {
     }
 
     private Recipe toDto(RecipeEntity entity) {
-        return new Recipe(entity.getId(), entity.getHousehold().getId(),
-                entity.getCreatedBy().getId(), entity.getTitle(), entity.getDescription(),
+        RecipeCollection book = entity.getCollection();
+        return new Recipe(entity.getId(), book == null ? entity.getHousehold().getId() : null,
+                entity.getCreatedBy() == null ? null : entity.getCreatedBy().getId(), entity.getTitle(), entity.getDescription(),
                 entity.getBaseServings(), entity.getVersion(), entity.getPrepTimeMinutes(),
                 entity.getIngredients().stream()
                         .map(i -> new RecipeIngredient(i.getId(), i.getName(), i.getQuantity(),
@@ -229,7 +228,8 @@ public class RecipeService {
                 entity.getSteps().stream()
                         .map(s -> new RecipeStep(s.getId(), s.getInstruction(), s.getSortIndex()))
                         .toList(),
-                entity.getCreatedAt(), entity.getUpdatedAt());
+                entity.getCreatedAt(), entity.getUpdatedAt(), book == null ? null : book.getId(),
+                entity.getFolder());
     }
 
 }

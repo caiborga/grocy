@@ -32,10 +32,14 @@ public class RecipeEntity {
     @GeneratedValue
     private UUID id;
 
-    @ManyToOne(optional = false)
+    @ManyToOne
     private HouseholdEntity household;
 
-    @ManyToOne(optional = false)
+    @ManyToOne
+    private de.skit.grocy.cookbook.RecipeCollection collection;
+    private String folder;
+
+    @ManyToOne
     private UserEntity createdBy;
 
     @Column(nullable = false)
@@ -49,9 +53,11 @@ public class RecipeEntity {
 
     private Integer prepTimeMinutes;
 
+    @jakarta.persistence.OrderBy("sortIndex ASC")
     @OneToMany(mappedBy = "recipe", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<IngredientEntity> ingredients = new ArrayList<>();
 
+    @jakarta.persistence.OrderBy("sortIndex ASC")
     @OneToMany(mappedBy = "recipe", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<StepEntity> steps = new ArrayList<>();
 
