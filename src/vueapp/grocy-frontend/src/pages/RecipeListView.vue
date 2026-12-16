@@ -1,17 +1,29 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
+import { computed, nextTick, ref, watch } from "vue";
+import api from "@/services/api";
+import { Folder, ArrowRight, ArrowLeft as FolderBack } from "@element-plus/icons-vue";
+import SortMenu from "@/components/SortMenu.vue";
+import CreatedAt from "@/components/CreatedAt.vue";
+import { useSortedOverview } from "@/composables/useSortedOverview";
+import { useMobileLayout } from "@/composables/useMobileLayout";
+import { useRoute, useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { householdService } from "@/services/householdService";
 import { recipeService } from "@/services/recepieService";
 import type { List } from "@/models/List";
 import type { Recipe } from "@/models/Recipe";
 import { useHouseholdStore } from "@/stores/householdStore";
+import { useUserStore } from "@/stores/userStore";
+import type { Household } from "@/models/Household";
 import { usePermissions } from "@/composables/permissionComp";
 import { PERM } from "@/auth/perms";
 
 const router = useRouter();
+const route = useRoute();
 const householdStore = useHouseholdStore();
+const userStore = useUserStore();
+const otherHouseholds = ref<Household[]>([]);
+const switching = ref(false);
 const { can } = usePermissions();
 
 const loading = ref(false);
@@ -19,6 +31,11 @@ const loadError = ref("");
 const search = ref("");
 const recipes = ref<Recipe[]>([]);
 const selectedRecipeId = ref<string | null>(null);
+const isMobile = useMobileLayout();
+const routeId = computed(() => typeof route.params.id === "string" ? route.params.id : "");
+const showingRecipe = computed(() => isMobile.value && !!routeId.value);
+const selectionPanel = ref<HTMLElement | null>(null);
+const recipeHeading = ref<HTMLElement | null>(null);
 const contentTab = ref<"ingredients" | "steps">("ingredients");
 const deleting = ref(false);
 
@@ -31,31 +48,112 @@ const targetServings = ref(1);
 
 const householdId = computed(() => householdStore.activeHousehold?.id);
 
+const { order, sorted } = useSortedOverview("listfairy.recipeOrder", recipes, recipe => recipe.title);
+type Book = { id: string; name: string; folders: string[]; writable: boolean; personal: boolean };
+const books = ref<Book[]>([]);
+const scope = ref("home");
+function changeScope(id: string, path = "") {
+	scope.value = id;
+	folder.value = path;
+	search.value = "";
+	selectedRecipeId.value = null;
+	contentTab.value = "ingredients";
+	if (routeId.value) router.replace("/recipes");
+}
+const folder = ref("");
+const activeBook = computed(() => books.value.find(b => b.id === scope.value));
+const destination = ref("");
+const targetFolder = ref("");
+const transferOpen = ref(false);
+const saving = ref(false);
+const targetBook = computed(() => books.value.find(b => b.id === destination.value));
+const writable = computed(() => books.value.filter(b => b.writable));
+
+const folderRows = computed(() => {
+	const book = activeBook.value;
+	const prefix = folder.value ? folder.value + "/" : "";
+	const rows = book
+		? book.folders.filter(path => path.startsWith(prefix) && !path.slice(prefix.length).includes("/"))
+			.map(path => ({ id: book.id, path, name: path.slice(prefix.length) }))
+		: books.value.map(b => ({ id: b.id, path: "", name: b.name }));
+	return rows.filter(row => row.name.toLowerCase().includes(search.value.trim().toLowerCase()));
+});
+
+function parentFolder() {
+	if (!folder.value) return changeScope("home");
+	changeScope(scope.value, folder.value.split("/").slice(0, -1).join("/"));
+}
+
+async function addEntry(command: string) {
+	const book = activeBook.value;
+	if (command === "recipe") {
+		await router.push({ path: "/recipes/new", query: book ? { collection: book.id, folder: folder.value || undefined } : {} });
+		return;
+	}
+	const prefix = folder.value ? folder.value + "/" : "";
+	try {
+		const { value } = await ElMessageBox.prompt(book ? "Ordnername" : "Name des privaten Ordners", "Neuer Ordner", {
+			confirmButtonText: "Anlegen", cancelButtonText: "Abbrechen",
+			inputValidator: (name: string) => !!name?.trim() && !name.includes("/") && (prefix + name.trim()).length <= 120
+				|| "Bitte einen gültigen Ordnernamen ohne / eingeben.",
+		});
+		const name = prefix + value.trim();
+		const res = await api.post(book ? `/collections/${book.id}/folders` : "/collections", { name });
+		await loadRecipes();
+		changeScope(book?.id ?? res.data, book ? name : "");
+	} catch (e) {
+		if (e !== "cancel" && e !== "close") ElMessage.error("Ordner konnte nicht angelegt werden.");
+	}
+}
+
+function openTransfer() {
+	destination.value = selectedRecipe.value?.collectionId && can(PERM.RECIPE_EDIT) ? "" : writable.value[0]?.id ?? "";
+	targetFolder.value = "";
+	transferOpen.value = true;
+}
+
+async function transfer() {
+	const recipe = selectedRecipe.value;
+	if (!recipe || saving.value) return;
+	saving.value = true;
+	try {
+		const body = { collectionId: destination.value || null, folder: targetFolder.value || null };
+		if (destination.value === recipe.collectionId) {
+			await api.put(`/collections/${destination.value}/recipes/${recipe.id}`, body);
+			ElMessage.success("Ordner geändert");
+		} else {
+			await api.post(`/collections/copy/${householdId.value}/${recipe.id}`, body);
+			ElMessage.success("Rezept kopiert");
+		}
+		transferOpen.value = false;
+		await loadRecipes();
+	} catch {
+		ElMessage.error("Rezept konnte nicht gespeichert werden.");
+	} finally {
+		saving.value = false;
+	}
+}
+
 const filteredRecipes = computed(() => {
 	const term = search.value.trim().toLowerCase();
 
-	if (!term) {
-		return recipes.value;
-	}
-
-	return recipes.value.filter((recipe) =>
+	return sorted.value.filter(recipe =>
+		(scope.value === "home" ? !recipe.collectionId : recipe.collectionId === scope.value) &&
+		(recipe.folder ?? "") === folder.value &&
 		recipe.title.toLowerCase().includes(term)
 	);
 });
 
 const selectedRecipe = computed(() => {
-	if (!selectedRecipeId.value) {
-		return filteredRecipes.value[0] ?? null;
-	}
-
-	return (
-		filteredRecipes.value.find(
-			(recipe) => recipe.id === selectedRecipeId.value
-		) ??
-		filteredRecipes.value[0] ??
-		null
-	);
+	if (routeId.value) return recipes.value.find(recipe => recipe.id === routeId.value) ?? null;
+	if (isMobile.value) return null;
+	return filteredRecipes.value.find(recipe => recipe.id === selectedRecipeId.value)
+		?? filteredRecipes.value[0] ?? null;
 });
+
+const useQuantityFactor = computed(() =>
+	!!selectedRecipe.value?.collectionId && selectedRecipe.value.baseServings === 1
+);
 
 const selectedName = computed(
 	() => selectedRecipe.value?.title ?? "Kein Rezept ausgewählt"
@@ -68,7 +166,10 @@ const selectedIngredients = computed(
 const selectedSteps = computed(() => selectedRecipe.value?.steps ?? []);
 
 async function loadRecipes() {
-	if (!householdId.value) {
+	const id = householdId.value;
+	otherHouseholds.value = [];
+	if (!id) {
+		loading.value = false;
 		loadError.value =
 			"Kein Haushalt ausgewählt. Wähle zuerst einen Haushalt.";
 		return;
@@ -78,13 +179,21 @@ async function loadRecipes() {
 	loadError.value = "";
 
 	try {
-		const response = await recipeService.getAll(householdId.value);
+		const [response, groups] = await Promise.all([recipeService.getAll(id), api.get<Book[]>("/collections")]);
+		if (id !== householdId.value) return;
+		books.value = groups.data;
 		recipes.value = response.data;
-		selectedRecipeId.value = recipes.value[0]?.id ?? null;
-		if (recipes.value[0]) {
-			targetServings.value = recipes.value[0].baseServings;
+		selectedRecipeId.value = routeId.value || null;
+		if (routeId.value) {
+			const linked = recipes.value.find(recipe => recipe.id === routeId.value);
+			if (linked) {
+				scope.value = linked.collectionId ?? "home";
+				folder.value = linked.folder ?? "";
+			}
 		}
+		if (!recipes.value.some(recipe => !recipe.collectionId)) void loadOtherHouseholds(id);
 	} catch (e) {
+		if (id !== householdId.value) return;
 		console.error(e);
 		recipes.value = [];
 		selectedRecipeId.value = null;
@@ -92,18 +201,60 @@ async function loadRecipes() {
 			"Rezepte konnten nicht geladen werden. Bitte Seite neu laden oder später erneut versuchen.";
 		ElMessage.error(loadError.value);
 	} finally {
-		loading.value = false;
+		if (id === householdId.value) loading.value = false;
+	}
+}
+
+async function loadOtherHouseholds(id: string) {
+	try {
+		const { data } = await householdService.getAll();
+		if (id !== householdId.value) return;
+		otherHouseholds.value = data.filter(h => !h.archived && h.id !== id && (h.recipeCount ?? 0) > 0);
+	} catch {
+		// The link to the household overview remains available.
+	}
+}
+
+async function switchHousehold(id: string) {
+	if (switching.value) return;
+	switching.value = true;
+	try {
+		await householdStore.selectHousehold(id);
+		await userStore.loadMe();
+	} catch {
+		ElMessage.error("Haushalt konnte nicht gewechselt werden.");
+	} finally {
+		switching.value = false;
 	}
 }
 
 function selectRecipe(id: string) {
+	if (selectedRecipeId.value !== id) contentTab.value = "ingredients";
 	selectedRecipeId.value = id;
-	contentTab.value = "ingredients";
-	const recipe = recipes.value.find((entry) => entry.id === id);
-	if (recipe) {
-		targetServings.value = recipe.baseServings;
+	if (isMobile.value) {
+		router.push({ name: "recipes", params: { id }, state: { fromRecipeList: true } });
+	} else if (routeId.value) {
+		router.replace({ name: "recipes", params: { id } });
 	}
 }
+
+function showSelection() {
+	if (window.history.state?.fromRecipeList) router.back();
+	else router.replace("/recipes");
+}
+
+watch(routeId, async (id, previous) => {
+	if (id) selectedRecipeId.value = id;
+	addDialogOpen.value = false;
+	if (!isMobile.value) return;
+	await nextTick();
+	if (id) {
+		recipeHeading.value?.focus({ preventScroll: true });
+	} else if (previous) {
+		selectionPanel.value?.querySelector<HTMLButtonElement>("[data-last-recipe]")
+			?.focus({ preventScroll: true });
+	}
+});
 
 function goToRecipeEdit(id?: string) {
 	if (!id) {
@@ -205,6 +356,7 @@ async function deleteSelectedRecipe() {
 		await recipeService.deleteRecipe(householdId.value, recipe.id);
 		recipes.value = recipes.value.filter((entry) => entry.id !== recipe.id);
 		selectedRecipeId.value = filteredRecipes.value[0]?.id ?? null;
+		if (routeId.value) router.replace("/recipes");
 		ElMessage.success("Rezept gelöscht");
 	} catch (e) {
 		console.error(e);
@@ -216,21 +368,43 @@ async function deleteSelectedRecipe() {
 	}
 }
 
-onMounted(loadRecipes);
+watch(householdId, () => {
+	books.value = [];
+	scope.value = "home";
+	folder.value = "";
+	search.value = "";
+	recipes.value = [];
+	lists.value = [];
+	addDialogOpen.value = false;
+	loadRecipes();
+}, { immediate: true });
 </script>
 
 <template>
-	<div class="g-page recipes-page">
+	<div class="g-page workspace-page recipes-page">
 		<div class="g-page-inner recipe-layout">
-			<div class="recipe-panels grid grid-cols-1 gap-4 md:grid-cols-3">
-				<section class="g-panel md:col-span-1">
+			<div class="recipe-panels grid grid-cols-1 gap-[var(--panel-gap)] md:grid-cols-3">
+				<section ref="selectionPanel" v-show="!showingRecipe" class="g-panel md:col-span-1">
 					<div class="panel-heading flex items-center gap-1">
-						<h1 class="mr-auto">Rezepte</h1>
-						<span class="g-chip g-chip-success">{{ filteredRecipes.length }}</span>
-						<el-button v-if="can(PERM.RECIPE_EDIT)" type="primary" circle class="panel-add plus-button"
-							title="Neues Rezept" aria-label="Neues Rezept" @click="router.push('/recipes/new')">
-						    <el-icon><Plus /></el-icon>
+						<el-button v-if="activeBook" circle plain title="Eine Ebene zurück" aria-label="Eine Ebene zurück" @click="parentFolder">
+							<el-icon><FolderBack /></el-icon>
 						</el-button>
+						<h1 class="mr-auto min-w-0 truncate" :title="folder || activeBook?.name">
+							{{ folder.split("/").pop() || activeBook?.name || "Rezepte" }}
+						</h1>
+						<span class="g-chip g-chip-success">{{ filteredRecipes.length }}</span>
+						<SortMenu v-model="order" />
+						<el-dropdown v-if="!activeBook || activeBook.writable" trigger="click" placement="bottom-end" @command="addEntry">
+							<el-button type="primary" circle class="panel-add plus-button" title="Hinzufügen" aria-label="Hinzufügen">
+								<el-icon><Plus /></el-icon>
+							</el-button>
+							<template #dropdown>
+								<el-dropdown-menu>
+									<el-dropdown-item v-if="activeBook || can(PERM.RECIPE_EDIT)" command="recipe">Neues Rezept</el-dropdown-item>
+									<el-dropdown-item command="folder">Neuer Ordner</el-dropdown-item>
+								</el-dropdown-menu>
+							</template>
+						</el-dropdown>
 					</div>
 
 					<el-input
@@ -238,10 +412,20 @@ onMounted(loadRecipes);
 						class="mb-3"
 						size="large"
 						clearable
-						placeholder="Rezepte suchen…"
+						placeholder="Rezepte und Ordner suchen…"
 					/>
 
 					<div class="recipe-scroll" v-loading="loading">
+						<nav v-if="folderRows.length && !loadError" aria-label="Rezeptordner" class="recipe-list">
+							<div v-if="filteredRecipes.length" class="group-label">Ordner</div>
+							<button v-for="row in folderRows" :key="row.id + row.path" type="button"
+								class="recipe-item folder-item" @click="changeScope(row.id, row.path)">
+								<span class="overview-icon" aria-hidden="true"><el-icon :size="18"><Folder /></el-icon></span>
+								<span class="recipe-item-title">{{ row.name }}</span>
+								<el-icon aria-hidden="true" color="#675e69"><ArrowRight /></el-icon>
+							</button>
+						</nav>
+						<div v-if="folderRows.length && filteredRecipes.length && !loadError" class="group-label recipe-divider">Rezepte</div>
 						<div v-if="!loading && loadError" class="g-empty">
 							<div class="g-empty-title">Laden fehlgeschlagen</div>
 							<div class="g-empty-text">{{ loadError }}</div>
@@ -256,14 +440,24 @@ onMounted(loadRecipes);
 						</div>
 
 						<div
-							v-else-if="!loading && filteredRecipes.length === 0"
+							v-else-if="!loading && !folderRows.length && filteredRecipes.length === 0"
 							class="g-empty"
 							:class="{ 'g-empty--fairy': recipes.length === 0 && !search.trim() }"
 						>
-							<div class="g-empty-title">Keine Rezepte</div>
+							<div class="g-empty-title">{{ search.trim() ? "Keine Treffer" : "Noch keine Rezepte" }}</div>
 							<div class="g-empty-text">
-								{{ search.trim() ? 'Versuche einen anderen Suchbegriff.' : 'Erstelle über das Plus dein erstes Rezept.' }}
+								{{ search.trim() ? 'Versuche einen anderen Suchbegriff.' : activeBook ? 'Hier sind noch keine Rezepte abgelegt.' : 'Im Haushalt „' + householdStore.activeHousehold?.name + '“ sind noch keine Rezepte gespeichert.' }}
 							</div>
+							<template v-if="!search.trim() && !activeBook">
+								<div v-if="otherHouseholds.length" class="mt-4 text-sm font-semibold">Haushalt wechseln</div>
+								<button v-for="home in otherHouseholds" :key="home.id" type="button"
+									class="mt-2 flex w-full items-center justify-between gap-2 rounded-xl bg-primary-soft px-3 py-3 text-left text-sm text-primary"
+									:disabled="switching" @click="switchHousehold(home.id)">
+									<span class="min-w-0">{{ home.name }}</span>
+									<span class="shrink-0">{{ home.recipeCount }} {{ home.recipeCount === 1 ? 'Rezept' : 'Rezepte' }}</span>
+								</button>
+								<RouterLink v-if="!otherHouseholds.length" to="/households" class="mt-3 inline-block text-sm text-primary">Haushalte ansehen</RouterLink>
+							</template>
 						</div>
 
 						<ul v-else class="recipe-list">
@@ -271,21 +465,27 @@ onMounted(loadRecipes);
 								<button
 									type="button"
 									class="recipe-item"
-									:class="{
-										'recipe-item--active':
-											selectedRecipe?.id === recipe.id
-									}"
+									:data-last-recipe="selectedRecipeId === recipe.id ? '' : undefined"
+									:class="{ 'recipe-item--active': !isMobile && selectedRecipe?.id === recipe.id }"
 									@click="selectRecipe(recipe.id)"
 								>
-									<span class="recipe-item-title">
-										{{ recipe.title }}
+									<span class="overview-icon" aria-hidden="true">
+										<el-icon :size="18"><Dish /></el-icon>
 									</span>
-									<span class="recipe-item-meta">
-										{{ recipe.ingredients?.length ?? 0 }}
-										Zutaten
-										<template v-if="recipe.prepTimeMinutes">
-											· {{ recipe.prepTimeMinutes }} Min.
-										</template>
+									<span class="flex min-w-0 flex-col gap-0.5">
+										<span class="recipe-item-title">
+											{{ recipe.title }}
+										</span>
+										<span class="recipe-item-meta flex w-full flex-wrap items-baseline justify-between gap-x-2">
+											<span>
+												{{ recipe.ingredients?.length ?? 0 }}
+												{{ recipe.ingredients?.length === 1 ? "Zutat" : "Zutaten" }}
+												<template v-if="recipe.prepTimeMinutes">
+													· {{ recipe.prepTimeMinutes }} Min.
+												</template>
+											</span>
+											<CreatedAt v-if="!recipe.collectionId" :value="recipe.createdAt" />
+										</span>
 									</span>
 								</button>
 							</li>
@@ -293,10 +493,14 @@ onMounted(loadRecipes);
 					</div>
 				</section>
 
-				<section class="g-panel md:col-span-2">
+				<section v-show="!isMobile || showingRecipe" class="g-panel md:col-span-2">
 					<div v-if="!selectedRecipe" class="g-empty recipe-scroll">
-						<div class="g-empty-title">Wähle ein Rezept</div>
-						<div class="g-empty-text">
+						<template v-if="routeId">
+							<div class="g-empty-title">{{ loading ? "Rezept wird geladen …" : loadError || "Rezept nicht gefunden" }}</div>
+							<el-button round class="mt-3" @click="showSelection">Zur Rezeptauswahl</el-button>
+						</template>
+						<div v-else class="g-empty-title">Wähle ein Rezept</div>
+						<div v-if="!routeId" class="g-empty-text">
 							Danach kannst du die Zutaten zur Einkaufsliste
 							hinzufügen.
 						</div>
@@ -306,15 +510,18 @@ onMounted(loadRecipes);
 						<div
 							class="panel-heading grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"
 						>
-							<div class="min-w-0">
-								<h2
-									class="truncate"
-								>
+							<div class="flex min-w-0 items-center gap-2">
+								<el-button v-if="showingRecipe" circle plain class="shrink-0"
+									title="Zur Rezeptauswahl" aria-label="Zur Rezeptauswahl" @click="showSelection">
+									<el-icon><ArrowLeft /></el-icon>
+								</el-button>
+								<h2 ref="recipeHeading" tabindex="-1" :title="selectedName"
+									:class="showingRecipe ? 'line-clamp-2 break-words' : 'truncate'">
 									{{ selectedName }}
 								</h2>
 							</div>
 
-							<div class="flex items-center justify-end">
+							<div v-if="selectedRecipe.collectionId ? writable.some(b => b.id === selectedRecipe?.collectionId) : can(PERM.RECIPE_EDIT)" class="flex items-center justify-end">
 								<el-button
 									circle
 									plain
@@ -338,11 +545,16 @@ onMounted(loadRecipes);
 										<Delete />
 									</el-icon>
 								</el-button>
+
 							</div>
 						</div>
 
+						<el-button v-if="writable.length || (selectedRecipe.collectionId && can(PERM.RECIPE_EDIT))"
+							class="mb-2" plain @click="openTransfer">Kopieren oder einordnen</el-button>
 						<div class="cta-bar">
-							<span class="text-sm text-muted">{{ selectedRecipe.baseServings }} Personen</span>
+							<span v-if="!useQuantityFactor" class="text-sm text-muted">
+								{{ selectedRecipe.baseServings }} {{ selectedRecipe.baseServings === 1 ? "Person" : "Personen" }}
+							</span>
 							<el-button
 								type="primary"
 								round
@@ -384,7 +596,7 @@ onMounted(loadRecipes);
 						</div>
 
 						<div class="recipe-scroll" :key="selectedRecipe.id + contentTab">
-						<p v-if="selectedRecipe.description" class="mb-3 text-sm text-muted">{{ selectedRecipe.description }}</p>
+						<p v-if="!selectedRecipe.collectionId && selectedRecipe.description" class="mb-3 text-sm text-muted">{{ selectedRecipe.description }}</p>
 						<div
 							v-if="contentTab === 'ingredients'"
 						>
@@ -451,6 +663,22 @@ onMounted(loadRecipes);
 				</section>
 			</div>
 
+			<el-dialog v-model="transferOpen" title="Rezept ablegen" width="min(420px, 92vw)" append-to-body>
+				<el-select v-model="destination" aria-label="Ziel" @change="targetFolder = ''">
+					<el-option v-if="selectedRecipe?.collectionId && can(PERM.RECIPE_EDIT)" label="Aktueller Haushalt" value="" />
+					<el-option v-for="b in writable" :key="b.id" :label="b.name" :value="b.id" />
+				</el-select>
+				<el-select v-if="targetBook?.folders.length" class="mt-3" v-model="targetFolder" aria-label="Unterordner">
+					<el-option label="Direkt hier" value="" />
+					<el-option v-for="path in targetBook.folders" :key="path" :value="path" />
+				</el-select>
+				<p v-if="!targetBook?.personal" class="mt-3">Alle mit Zugriff auf das Ziel können das Rezept lesen.</p>
+				<template #footer>
+					<el-button type="primary" :loading="saving" @click="transfer">
+						{{ destination === selectedRecipe?.collectionId ? "Verschieben" : "Kopie erstellen" }}
+					</el-button>
+				</template>
+			</el-dialog>
 			<el-dialog
 				v-model="addDialogOpen"
 				title="Zur Einkaufsliste hinzufügen"
@@ -459,10 +687,9 @@ onMounted(loadRecipes);
 				align-center
 			>
 				<p v-if="selectedRecipe" class="mb-4 text-sm text-muted">
-					Alle Zutaten von „{{ selectedRecipe.title }}“ werden für
-					{{ targetServings }}
-					{{ targetServings === 1 ? "Person" : "Personen" }}
-					übernommen.
+					Zutaten aus „{{ selectedRecipe.title }}“<template v-if="!useQuantityFactor">
+						für {{ targetServings }} {{ targetServings === 1 ? "Person" : "Personen" }}</template>.
+					<span v-if="selectedRecipe.collectionId">Nur Zahlenmengen werden skaliert. Alle mit Zugriff auf die Liste sehen die übernommenen Zutaten und den Rezeptnamen.</span>
 				</p>
 
 				<el-form label-position="top" v-loading="listsLoading">
@@ -482,7 +709,7 @@ onMounted(loadRecipes);
 						</el-select>
 					</el-form-item>
 
-					<el-form-item label="Personen">
+					<el-form-item :label="useQuantityFactor ? 'Mengenfaktor (1 = Originalmenge)' : 'Personen'">
 						<el-input-number
 							v-model="targetServings"
 							:min="1"
@@ -521,11 +748,11 @@ onMounted(loadRecipes);
 }
 
 .recipe-item {
-	display: flex;
+	display: grid;
+	grid-template-columns: 40px minmax(0, 1fr);
 	width: 100%;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 2px;
+	align-items: center;
+	gap: 12px;
 	padding: 12px 14px;
 	border: 1px solid rgba(38, 33, 42, 0.06);
 	border-radius: 0.9rem;
@@ -537,9 +764,30 @@ onMounted(loadRecipes);
 		border-color 0.15s ease;
 }
 
-.recipe-item:hover {
-	background: #f4ebf0;
+.folder-item {
+	grid-template-columns: 40px minmax(0, 1fr) auto;
+	background: transparent;
 	border-color: #dac8d3;
+}
+
+.group-label {
+	padding: 2px 4px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: #675e69;
+}
+
+.recipe-divider {
+	margin: 14px 0 6px;
+	border-top: 1px solid #dac8d3;
+	padding-top: 12px;
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+	.recipe-item:hover {
+		background: #f4ebf0;
+		border-color: #dac8d3;
+	}
 }
 
 .recipe-item--active {
@@ -584,9 +832,11 @@ onMounted(loadRecipes);
 .cta-bar {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
 	gap: 4px;
 	margin-bottom: 12px;
+}
+.cta-bar > .el-button {
+	margin-left: auto;
 }
 .segmented {
 	margin-bottom: 10px;
@@ -647,17 +897,14 @@ onMounted(loadRecipes);
 	white-space: nowrap;
 }
 @media (max-width: 767px) {
-	.recipes-page { padding: 8px; }
-	.recipe-panels { grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
+	.recipe-panels { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 	.recipe-panels > section { padding: 8px 12px; }
 	.cta-bar, .segmented, .recipe-panels .mb-3 { margin-bottom: 6px; }
-	.recipe-item { padding: 5px 10px; gap: 0; }
+	.recipe-item { min-height: 48px; padding: 6px 10px; }
 	.recipe-list { gap: 4px; }
 	.segment { font-size: 0.8rem; padding: 6px 2px; }
 }
 @media (max-height: 540px) {
-	.recipe-panels { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-	.recipe-panels > section { grid-column: auto; }
 	.recipe-panels > section > .recipe-scroll { min-height: 48px; }
 	.recipe-panels > section { overflow-y: auto; }
 }

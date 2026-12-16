@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { Delete, Plus } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import api from "@/services/api";
 import { recipeService } from "@/services/recepieService";
 import type { RecipeCreate, RecipeIngredient } from "@/models/Recipe";
 import { useHouseholdStore } from "@/stores/householdStore";
@@ -189,14 +190,14 @@ async function submit() {
 
 	try {
 		const payload = normalizeRecipeForm(filledIngredients, filledSteps);
-		const response =
-			isEditMode.value && recipeId.value
-				? await recipeService.updateRecipe(
-						householdId.value,
-						recipeId.value,
-						payload
-					)
-				: await recipeService.createRecipe(householdId.value, payload);
+		if (isEditMode.value && recipeId.value) {
+			await recipeService.updateRecipe(householdId.value, recipeId.value, payload);
+		} else if (typeof route.query.collection === "string") {
+			await api.post(`/collections/${encodeURIComponent(route.query.collection)}/recipes`, payload,
+				{ params: { folder: route.query.folder } });
+		} else {
+			await recipeService.createRecipe(householdId.value, payload);
+		}
 
 		savedSuccessfully.value = true;
 		isDirty.value = false;

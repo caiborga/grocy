@@ -15,6 +15,9 @@ export type RecipeStep = {
 export type Recipe = {
 	id: string;
 	householdId: string;
+	collectionId?: string;
+	folder?: string;
+	createdAt?: string;
 	title: string;
 	description?: string;
 	baseServings: number;
